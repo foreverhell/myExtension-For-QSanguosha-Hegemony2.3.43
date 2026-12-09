@@ -1657,8 +1657,9 @@ end
 sgs.ai_skill_invoke.shangshi = function(self, data)
 	local yuanshu = sgs.findPlayerByShownSkillName("weidi")
 	if yuanshu and self:isEnemy(yuanshu) and yuanshu:getPhase() <= sgs.Player_Play and not yuanshu:hasUsed("WeidiCard") then 
-		return false 
+		return false
 	end
+	if self.player:getLostHp() <= 0 then return false end
 	return true
 end
 
@@ -1700,7 +1701,7 @@ end
 --刘夫人
 sgs.ai_skill_invoke.zhuidu = function(self, data)
 	local target = data:toPlayer()
-	if target:hasArmorEffect("SilverLion") or (target:hasArmorEffect("BreastPlate") and target:getHp() == 1) then
+	if target:hasArmorEffect("SilverLion") or (target:hasArmorEffect("Breastplate") and target:getHp() == 1) then
         return false
     end
     if target:hasShownSkill("gongqing") and self:getAttackRange() < 3 then
@@ -1709,7 +1710,10 @@ sgs.ai_skill_invoke.zhuidu = function(self, data)
 	if target:hasShownSkill("tianxiang") and target:getHandcardNum() > 1 then
 		return false
 	end
-	if target:hasArmorEffect("BreastPlate") and target:getHp() <= 2 then
+	if target:hasArmorEffect("Breastplate") and target:getHp() <= 2 then
+		return false
+	end
+	if target:hasArmorEffect("yanwangxuezhou") and not target:isKongcheng() then
 		return false
 	end
     return not self:isFriend(target)
@@ -1734,7 +1738,13 @@ sgs.ai_skill_choice.zhuidu_choice = function(self, choices, data)
     if target:hasShownSkill("gongqing") and from:getAttackRange() < 3 then
         return "damage"
     end
-	if target:hasArmorEffect("BreastPlate") and target:getHp() <= 2 then
+	if target:hasArmorEffect("Breastplate") and target:getHp() <= 2 then
+		return "damage"
+	end
+	if target:hasArmorEffect("yanwangxuezhou") and not target:isKongcheng() then
+		return "damage"
+	end
+	if target:getTreasure() and target:getTreasure():isKindOf("siming") and target:getHp() > 1 then
 		return "damage"
 	end
     --暂时不详细考虑-1伤害
