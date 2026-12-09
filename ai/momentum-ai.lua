@@ -39,6 +39,9 @@ end
 
 function sgs.ai_skill_invoke.wangxi(self, data)
 	--if not self:willShowForMasochism() then return false end
+	local yuanshu = sgs.findPlayerByShownSkillName("weidi")
+	if yuanshu and self:isEnemy(yuanshu) and yuanshu:getPhase() <= sgs.Player_Play and not 
+    yuanshu:hasUsed("#WeidiCardrd") then return false end
 	local target = data:toPlayer()
 	if not target then target = data:toDamage().from end
 	if target then
@@ -240,7 +243,8 @@ sgs.ai_skill_invoke.jiang = function(self, data)
 		return false
 	end
 	local yuanshu = sgs.findPlayerByShownSkillName("weidi")
-	if yuanshu and self:isEnemy(yuanshu) and yuanshu:getPhase() == sgs.Player_Play then return false end
+	if yuanshu and self:isEnemy(yuanshu) and yuanshu:getPhase() == sgs.Player_Play and not
+    yuanshu:hasUsed("#WeidiCardrd") then return false end
 	return true
 end
 
