@@ -339,7 +339,7 @@ sgs.ai_skill_choice.drowning = function(self, choices, data)
 	end
 	if #chained > 0 then dangerous = true end
 
-	if self.player:getArmor() and self:needToThrowArmor() and self.player:getEquips():length() == 1 then return "throw" end		
+	if self.player:getArmor() and self:needToThrowArmor() and self.player:getEquips():length() == 1 then return "throw" end
 	if not self:damageIsEffective(self.player, sgs.DamageStruct_Thunder, effect.from, effect.card) then return "damage" end
 
 	if self.player:hasSkill("tianxiang") and getKnownCard(self.player, self.player, "heart", true, "h") > 0 then
@@ -362,6 +362,7 @@ sgs.ai_skill_choice.drowning = function(self, choices, data)
 	if self.player:hasSkills(sgs.lose_equip_skill) and self.player:getEquips():length() == 1 then
 		return "throw"
 	end
+	if self.player:getTreasure() and self.player:getTreasure():isKindOf("siming") and self.player:getHp() < 2 then return "throw" end
 
 	local value = 0
 	for _, equip in sgs.qlist(self.player:getEquips()) do--值是否合适？
