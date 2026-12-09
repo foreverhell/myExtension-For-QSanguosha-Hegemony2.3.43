@@ -1332,7 +1332,7 @@ function sgs.getChaofeng(player)--嘲讽值
 		for _, p in sgs.qlist(Global_room:getAlivePlayers()) do
 			if sgs.ai_explicit[p:objectName()] == "wu" then
 				if p:hasShownSkills(sgs.lose_equip_skill) then defense = defense + 1.5 end
-				if p:hasShownSkill("diaodu") then defense = defense + 1.5 end
+				if p:hasShownSkill("jiediaodu") then defense = defense + 1.5 end
 			end
 		end
 	end
@@ -1753,7 +1753,7 @@ function SmartAI:getUseValue(card)
 		if self.player:hasSkills("bazhen|jgyizhong|taidan|luayixing") and card:isKindOf("Armor") then v = 2 end
 
 		local lvfan = sgs.findPlayerByShownSkillName("jiediaodu")
-		if lvfan and self.player:isFriendWith(lvfan) then v = 6.7 end
+		if lvfan and self.player:isFriendWith(lvfan) and not self.player:hasFlag("First_use_equipCard") then v = 6.7 end
 		if self.player:hasSkills(sgs.lose_equip_skill) then return 10 end
 
 	elseif card:getTypeId() == sgs.Card_TypeBasic then
