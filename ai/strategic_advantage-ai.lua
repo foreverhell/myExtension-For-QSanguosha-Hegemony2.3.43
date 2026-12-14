@@ -362,7 +362,13 @@ sgs.ai_skill_choice.drowning = function(self, choices, data)
 	if self.player:hasSkills(sgs.lose_equip_skill) and self.player:getEquips():length() == 1 then
 		return "throw"
 	end
-	if self.player:getTreasure() and self.player:getTreasure():isKindOf("siming") and self.player:getHp() < 2 then return "throw" end
+	if self.player:getTreasure() and self.player:getTreasure():isKindOf("siming") then
+		if self.player:getHp() < 2 then
+			return "throw"
+		else
+			return "damage"
+		end
+	end
 
 	local value = 0
 	for _, equip in sgs.qlist(self.player:getEquips()) do--值是否合适？
