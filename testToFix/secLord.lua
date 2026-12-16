@@ -398,29 +398,27 @@ sgs.LoadTranslationTable{
 --君主及其他武将部分
 luayanxi = sgs.CreateTriggerSkill{
     name = "luayanxi$",
-    events = {sgs.GeneralShown, sgs.EventLoseSkill},
+    events = {sgs.GeneralShown, sgs.EventPhaseChanging},
     on_record = function(self, event, room, player, data)
-        if event == sgs.GeneralShown then
-            if player and player:isAlive() and player:hasLordSkill(self:objectName()) and data:toBool() == 
-            player:inHeadSkills(self:objectName()) then
-                room:sendCompulsoryTriggerLog(player, self:objectName())
-                room:broadcastSkillInvoke(self:objectName(), player)
-                for _, p in sgs.qlist(room:getAlivePlayers()) do
-                    if p:getSeemingKingdom() == "shu" then
-                        room:setPlayerMark(player, "luayanxiHas", 1)
-                    else
-                        room:setPlayerMark(player, "luayanxiHas", 0)
-                    end
-                end
-                if player:getMark("Global_RoundCount") == 1 then
-                    room:setPlayerMark(player, "luapingming_mark", 1)
-                end
-            elseif player and player:isAlive() then
-                local skill_owners = room:findPlayersBySkillName(self:objectName())
-                if skill_owners:isEmpty() then return false end
-                if player:getSeemingKingdom() == "shu" then
+        if player and player:isAlive() and player:hasLordSkill(self:objectName()) and data:toBool() == 
+        player:inHeadSkills(self:objectName()) then
+            room:sendCompulsoryTriggerLog(player, self:objectName())
+            room:broadcastSkillInvoke(self:objectName(), player)
+            for _, p in sgs.qlist(room:getAlivePlayers()) do
+                if p:getSeemingKingdom() == "shu" then
                     room:setPlayerMark(player, "luayanxiHas", 1)
+                else
+                    room:setPlayerMark(player, "luayanxiHas", 0)
                 end
+            end
+            if player:getMark("Global_RoundCount") == 1 then
+                room:setPlayerMark(player, "luapingming_mark", 1)
+            end
+        elseif player and player:isAlive() then
+            local skill_owners = room:findPlayersBySkillName(self:objectName())
+            if skill_owners:isEmpty() then return false end
+            if player:getSeemingKingdom() == "shu" then
+                room:setPlayerMark(player, "luayanxiHas", 1)
             end
         end
     end,
@@ -433,27 +431,7 @@ luayanxi = sgs.CreateTriggerSkill{
 luapingming = sgs.CreatePhaseChangeSkill{
     name = "luapingming",
     can_trigger = function(self, event, room, player, data)
-        if player and player:isAlive() then
-			for _, firstPlayer in sgs.qlist(room:getAlivePlayers()) do
-				if player ~= firstPlayer then break end
-                if firstPlayer:getPhase() == sgs.Player_Finish and firstPlayer:getMark("ThreatenEmperorExtraTurn") > 0 then
-                    room:setPlayerMark(firstPlayer, "teExtraTurn", 1)
-                end --开挟天子不算新的轮次
-				if not firstPlayer:hasFlag("fangquanInvoked") and firstPlayer:getMark("teExtraTurn") <= 0 and 
-                firstPlayer:getPhase() == sgs.TurnStart then
-					local skill_owners = room:findPlayersBySkillName(self:objectName())
-					if skill_owners:isEmpty() then return false end
-					for _, skill_owner in sgs.qlist(skill_owners) do
-						room:setPlayerMark(skill_owner, "luapingming_mark", 1)
-                        room:setPlayerMark(skill_owner, "teExtraTurn", 0)
-					end
-					break
-                elseif firstPlayer:getPhase() == sgs.TurnStart then
-                    room:setPlayerMark(firstPlayer, "teExtraTurn", 0)
-				end
-			end
-        end
-        if skillTriggerable(player, self:objectName()) and player:getPhase() == sgs.Player_Start and player:getMark("luapingming_mark") == 1 then
+        if skillTriggerable(player, self:objectName()) and player:getPhase() == sgs.Player_Start and player:getMark("luapingming_mark-round") == 0 then
             for _, p in sgs.qlist(room:getAlivePlayers()) do
                 if p:getMark("@companion") > 0 then
                     return self:objectName()
@@ -480,6 +458,7 @@ luapingming = sgs.CreatePhaseChangeSkill{
             local target = room:askForPlayerChosen(player, targets, self:objectName(), "@luapingming_choose", true, true)
             if target then
                 room:broadcastSkillInvoke(self:objectName(), player)
+                room:addPlayerMark(player, "luapingming_mark-round", 1)
                 local d = sgs.QVariant()
                 d:setValue(target)
                 player:setTag("luapingmingTarget", d)
