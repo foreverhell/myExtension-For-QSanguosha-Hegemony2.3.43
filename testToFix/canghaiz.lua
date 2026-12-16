@@ -1230,34 +1230,11 @@ sgs.LoadTranslationTable{
 
 luachengxu = sgs.CreateTriggerSkill{
     name = "luachengxu",
-    events = {sgs.CardsMoveOneTime, sgs.HpChanged, sgs.EventPhaseStart},--, sgs.QuitDying},
-    on_record = function(self, event, room, player, data)
-        if player and player:isAlive() and event == sgs.EventPhaseStart then
-			for _, firstPlayer in sgs.qlist(room:getAlivePlayers()) do
-				if player ~= firstPlayer then return false end
-                if firstPlayer:getPhase() == sgs.Player_Finish and firstPlayer:getMark("ThreatenEmperorExtraTurn") > 0 then
-                    room:setPlayerMark(firstPlayer, "teExtraTurn", 1)
-                end --开挟天子不算新的轮次
-				if not firstPlayer:hasFlag("fangquanInvoked") and firstPlayer:getMark("teExtraTurn") <= 0 and 
-                firstPlayer:getPhase() == sgs.Player_RoundStart then
-					local skill_owners = room:findPlayersBySkillName("luachengxu")
-					if skill_owners:isEmpty() then return false end
-					for _, skill_owner in sgs.qlist(skill_owners) do
-						room:setPlayerMark(skill_owner, "luachengxu_slash", 1)
-                        room:setPlayerMark(skill_owner, "luachengxu_discard", 1)
-                        room:setPlayerMark(skill_owner, "teExtraTurn", 0)
-					end
-					break
-                elseif firstPlayer:getPhase() == sgs.Player_RoundStart then
-                    room:setPlayerMark(firstPlayer, "teExtraTurn", 0)
-				end
-			end
-        end
-    end,
+    events = {sgs.CardsMoveOneTime, sgs.HpChanged},
 
     can_trigger = function(self, event, room, player, data)
         if player and player:isAlive() then
-            local isChengxu_slash, isChengxu_discard = false
+            local isChengxu_slash, isChengxu_discard = false, false
             if event == sgs.CardsMoveOneTime then
                 local move_datas = data:toList()
                 for _, move_data in sgs.qlist(move_datas) do
@@ -1269,7 +1246,7 @@ luachengxu = sgs.CreateTriggerSkill{
                         if player:getHandcardNum() == 1 then isChengxu_discard = true end
                     end
                 end
-            elseif event == sgs.HpChanged then--or event == sgs.QuitDying then
+            elseif event == sgs.HpChanged then
                 local damage = data:toDamage()
                 local loseHp = data:toInt()
                 local dying = data:toDying()
@@ -1279,14 +1256,14 @@ luachengxu = sgs.CreateTriggerSkill{
                 local skill_owners = room:findPlayersBySkillName(self:objectName())
                 for _, skill_owner in sgs.qlist(skill_owners) do
                     if skill_owner:objectName() ~= player:objectName() and isChengxu_slash and 
-                    skill_owner:getMark("luachengxu_slash") > 0 and skill_owner:canSlash(player, false) then
+                    skill_owner:getMark("luachengxu_slash-round") == 0 and skill_owner:canSlash(player, false) then
                         room:setPlayerFlag(skill_owner, "luachengxu2slash") --给AI传数据
                         local d = sgs.QVariant()
                         d:setValue(player)
                         skill_owner:setTag("luachengxu2slash", d)
                         return self:objectName(), skill_owner
                     elseif skill_owner:objectName() ~= player:objectName() and isChengxu_discard and 
-                    skill_owner:getMark("luachengxu_discard") > 0 and skill_owner:canDiscard(player, "he") then
+                    skill_owner:getMark("luachengxu_discard-round") == 0 and skill_owner:canDiscard(player, "he") then
                         room:setPlayerFlag(skill_owner, "luachengxu2discard") --给AI传数据
                         local d = sgs.QVariant()
                         d:setValue(player)
@@ -1316,9 +1293,9 @@ luachengxu = sgs.CreateTriggerSkill{
     end,
 
     on_effect = function(self, event, room, player, data, skill_owner)
-        if event == sgs.CardsMoveOneTime and skill_owner:getMark("luachengxu_discard") > 0 then
+        if event == sgs.CardsMoveOneTime and skill_owner:getMark("luachengxu_discard-round") == 0 then
             skill_owner:removeTag("luachengxu2discard")
-            room:setPlayerMark(skill_owner, "luachengxu_discard", 0)
+            room:addPlayerMark(skill_owner, "luachengxu_discard-round", 1)
             local id = room:askForCardChosen(skill_owner, player, "he", self:objectName(), false, sgs.Card_MethodDiscard)
             room:throwCard(id, player, skill_owner)
             if player:isAlive() and player:canDiscard(skill_owner, "he") and not skill_owner:isNude() then
@@ -1335,10 +1312,10 @@ luachengxu = sgs.CreateTriggerSkill{
                 end
             end
             room:setPlayerFlag(skill_owner, "-luachengxu2discard")
-        elseif (event == sgs.HpChanged) and skill_owner:getMark("luachengxu_slash") > 0 then
+        elseif (event == sgs.HpChanged) and skill_owner:getMark("luachengxu_slash") == 0 then
             local slash = sgs.Sanguosha:cloneCard("slash", sgs.Card_NoSuit, -1)
             slash:deleteLater()
-            room:setPlayerMark(skill_owner, "luachengxu_slash", 0)
+            room:addPlayerMark(skill_owner, "luachengxu_slash-round", 1)
             skill_owner:removeTag("luachengxu2slash")
             room:useCard(sgs.CardUseStruct(slash, skill_owner, player), false)
             if player:isAlive() and player:canSlash(skill_owner, false) then
@@ -2112,9 +2089,10 @@ luaxinggong = sgs.CreateZeroCardViewAsSkill{
     end
 }
 
-luahuituo = sgs.CreateTriggerSkill{
-    name = "luahuituo",
-    events = {sgs.EventPhaseStart, sgs.Damaged, sgs.EventPhaseChanging, sgs.Death},
+luahuituoEffect = sgs.CreateTriggerSkill{
+    name = "#luahuituoEffect",
+    events = {sgs.Damaged, sgs.EventPhaseChanging, sgs.Death},
+    frequency = sgs.Skill_Compulsory,
     on_record = function(self, event, room, player, data)
         if event == sgs.Damaged or event == sgs.Death then
             local skill_owners = room:findPlayersBySkillName(self:objectName())
@@ -2153,6 +2131,14 @@ luahuituo = sgs.CreateTriggerSkill{
         end
     end,
 
+    can_trigger = function(self, event, room, player, data)
+        return false
+    end
+}
+
+luahuituo = sgs.CreateTriggerSkill{
+    name = "luahuituo",
+    events = {sgs.EventPhaseStart},
     can_trigger = function(self, event, room, player, data)
         if player and event == sgs.EventPhaseStart and player:getPhase() == sgs.Player_Finish then
             local skill_owners = room:findPlayersBySkillName(self:objectName())
@@ -2221,6 +2207,8 @@ luahuituo = sgs.CreateTriggerSkill{
 
 luacaorui:addSkill(luaxinggong)
 luacaorui:addSkill(luahuituo)
+luacaorui:addSkill(luahuituoEffect)
+canghaiz:insertRelatedSkills("luahuituo", "#luahuituoEffect")
 
 sgs.LoadTranslationTable{
     ["luacaorui"] = "曹叡",
@@ -2948,27 +2936,7 @@ luaqiangzhi = sgs.CreateTriggerSkill{
     events = {sgs.EventPhaseEnd, sgs.EventPhaseStart, sgs.CardUsed},
     view_as_skill = luaqiangzhiUse,
     on_record = function(self, event, room, player, data)
-        if player and player:isAlive() and event == sgs.EventPhaseStart then
-			for _, firstPlayer in sgs.qlist(room:getAlivePlayers()) do
-				if player ~= firstPlayer then return false end
-                if firstPlayer:getPhase() == sgs.Player_Finish and firstPlayer:getMark("ThreatenEmperorExtraTurn") > 0 then
-                    room:setPlayerMark(firstPlayer, "teExtraTurn", 1)
-                end --开挟天子不算新的轮次
-				if not firstPlayer:hasFlag("fangquanInvoked") and firstPlayer:getMark("teExtraTurn") <= 0 and 
-                firstPlayer:getPhase() == sgs.Player_RoundStart then
-					local skill_owners = room:findPlayersBySkillName(self:objectName())
-					if skill_owners:isEmpty() then return false end
-					for _, skill_owner in sgs.qlist(skill_owners) do
-						room:setPlayerMark(skill_owner, "luaqiangzhi_basic", 1)
-                        room:setPlayerMark(skill_owner, "luaqiangzhi_trick", 1)
-                        room:setPlayerMark(skill_owner, "teExtraTurn", 0)
-					end
-					break
-                elseif firstPlayer:getPhase() == sgs.Player_RoundStart then
-                    room:setPlayerMark(firstPlayer, "teExtraTurn", 0)
-				end
-			end
-        elseif player and player:isAlive() and event == sgs.CardUsed and player:getPhase() == sgs.Player_Play then
+        if player and player:isAlive() and event == sgs.CardUsed and player:getPhase() == sgs.Player_Play then
             local skill_owners = room:findPlayersBySkillName(self:objectName())
             if skill_owners:isEmpty() then return false end
             local current = room:getCurrent()
@@ -2977,9 +2945,10 @@ luaqiangzhi = sgs.CreateTriggerSkill{
             use.from:objectName() == current:objectName() then
                 room:setPlayerFlag(current, "luaqiangzhiFirst")
                 for _, skill_owner in sgs.qlist(skill_owners) do
-                    if (use.card:isNDTrick() and skill_owner:getMark("luaqiangzhi_trick") > 0) or (use.card:isKindOf("BasicCard")
-                    and skill_owner:getMark("luaqiangzhi_basic") > 0) then
-                        if skill_owner:objectName() == current:objectName() then continue end
+                    if (use.card:isNDTrick() and skill_owner:getMark("luaqiangzhi_trick-round") == 0) or (use.card:isKindOf("BasicCard")
+                    and skill_owner:getMark("luaqiangzhi_basic-round") == 0) then
+                        if skill_owner:objectName() == current:objectName() or use.card:isKindOf("Jink") or use.card:isKindOf("Nullification")
+                        or use.card:isKindOf("ThreatenEmperor") then continue end
                         skill_owner:setTag("luaqiangzhiStCard", data)
                     end
                 end
@@ -2999,7 +2968,7 @@ luaqiangzhi = sgs.CreateTriggerSkill{
                 if current:objectName() ~= skill_owner:objectName() and skill_owner:getTag("luaqiangzhiStCard") then
                     if skill_owner:isKongcheng() then
                         skill_owner:removeTag("luaqiangzhiStCard")
-                        continue
+                        return false
                     end
                     local use = skill_owner:getTag("luaqiangzhiStCard"):toCardUse()
                     local card
@@ -3008,8 +2977,8 @@ luaqiangzhi = sgs.CreateTriggerSkill{
                     if (card:isKindOf("BefriendAttacking") or card:isKindOf("AllianceFeast")) and not skill_owner:hasShownOneGeneral() then
                         return false
                     end
-                    if (card:isKindOf("BasicCard") and skill_owner:getMark("luaqiangzhi_basic") <= 0) or (card:isKindOf("TrickCard")
-                    and skill_owner:getMark("luaqiangzhi_trick") <= 0) then continue end
+                    if (card:isKindOf("BasicCard") and skill_owner:getMark("luaqiangzhi_basic-round") > 0) or (card:isKindOf("TrickCard")
+                    and skill_owner:getMark("luaqiangzhi_trick-round") > 0) then return false end
                     if not (card:isKindOf("Jink") or card:isKindOf("Nullification") or card:isKindOf("ThreatenEmperor")) then
                         table.insert(skill_list, self:objectName())
                         table.insert(name_list, skill_owner:objectName())
@@ -3030,9 +2999,9 @@ luaqiangzhi = sgs.CreateTriggerSkill{
         skill_owner:removeTag("luaqiangzhiStCard")
         if invoke then
             if use.card:isKindOf("BasicCard") then
-                room:setPlayerMark(skill_owner, "luaqiangzhi_basic", 0)
+                room:addPlayerMark(skill_owner, "luaqiangzhi_basic-round", 1)
             else
-                room:setPlayerMark(skill_owner, "luaqiangzhi_trick", 0)
+                room:addPlayerMark(skill_owner, "luaqiangzhi_trick-round", 1)
             end
         end
         return false
@@ -3629,11 +3598,11 @@ luadingjun = sgs.CreateTriggerSkill{
                     room:useCard(sgs.CardUseStruct(slash, target, slashTarget), false)
                     slash:deleteLater()
                 else
-                    local toGive = room:askForExchange(target, self:objectName(), -1, 2)
+                    local toGive = room:askForExchange(target, self:objectName(), -1, 2, "@luadingjun-giveto", "", ".|.|.|hand")
                     if toGive:isEmpty() or toGive:length() < 2 then --超时未选择
-                        for _, c in sgs.qlist(handcards) do
+                        for _, c in sgs.qlist(player:getHandcards()) do
                             toGive:append(c:getId())
-                            if toGive:length() == 2 then break end
+                            if toGive:length() >= 2 then break end
                         end
                     end
                     local reason = sgs.CardMoveReason(sgs.CardMoveReason_S_REASON_GIVE, target:objectName(), player:objectName(), self:objectName(), "")
@@ -3734,6 +3703,7 @@ sgs.LoadTranslationTable{
     [":luadingjun"] = "摸牌阶段结束时，你可以交给一名其他角色两张手牌，其需视为对你选择的另一名角色使用任意一种【杀】，否则" ..
     "交给你至少两张手牌。",
     ["@luadingjun-give"] = "定军：请选择两张手牌",
+    ["@luadingjun-giveto"] = "定军：请交换至少两张手牌",
     ["@luadingjun-slash"] = "定军：请选择一名角色成为【杀】的目标",
     ["@luadingjun-toslash"] = "定军：你可以视为对%dest使用一张【杀】，点“取消”则交还至少两张手牌",
     ["luaenyuan"] = "恩怨",
