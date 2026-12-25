@@ -80,6 +80,9 @@ function sgs.CreateTriggerSkill(spec)
 
 	if spec.view_as_skill then
 		skill:setViewAsSkill(spec.view_as_skill)
+	    spec.view_as_skill:setParent(nil)
+    	sgs._view_as_skill_refs = sgs._view_as_skill_refs or {}
+    	table.insert(sgs._view_as_skill_refs, spec.view_as_skill)
 	end
 	if type(spec.priority) == "number" then
 		skill.priority = spec.priority
