@@ -2,7 +2,7 @@ extension = sgs.Package("27", sgs.Package_GeneralPack)
 equip = sgs.Package("27Equip",sgs.Package_CardPack)
 local equip27_skills = sgs.SkillList()
 
-zhuling27 = sgs.General(extension, "zhuling27", "wei", 4)
+zhuling = sgs.General(extension, "zhuling", "wei", 4)
 
 -- 技能名称独立，音效仍复用原版朱灵，无需复制音频资源。
 local function juejue27Targets(room, player)
@@ -208,15 +208,15 @@ fangyuan27 = sgs.CreateTriggerSkill{
     end,
 }
 
-zhuling27:addSkill(juejue27)
-zhuling27:addSkill(juejue27_reward)
-zhuling27:addSkill(fangyuan27)
+zhuling:addSkill(juejue27)
+zhuling:addSkill(juejue27_reward)
+zhuling:addSkill(fangyuan27)
 extension:insertRelatedSkills("juejue27", "#juejue27-reward")
 
 sgs.LoadTranslationTable{
     ["27"] = "27国典",
-    ["zhuling27"] = "朱灵",
-    ["#zhuling27"] = "五子之亚",
+    ["zhuling"] = "朱灵",
+    ["#zhuling"] = "五子之亚",
     ["juejue27"] = "决绝",
     ["#juejue27-reward"] = "决绝",
     [":juejue27"] = "你杀死与你势力相同的角色不执行奖惩。弃牌阶段开始时，你可以失去1点体力，令你此阶段结束时，可以对所有体力值小于你此阶段弃牌数的其他角色造成1点伤害。",
@@ -226,6 +226,7 @@ sgs.LoadTranslationTable{
 
 -- 当前仓库 General 接口仅支持单势力；魏吴设置待确认实际客户端接口。
 wenqin27 = sgs.General(extension, "wenqin27", "wei", 4)
+wenqin27:setSecondKingdom("wu")
 
 jinfa27Card = sgs.CreateSkillCard{
     name = "jinfa27Card",
@@ -320,7 +321,8 @@ sgs.LoadTranslationTable{
     [":jinfa27"] = "出牌阶段限一次，你可以拼点：若你赢，你获得对方一张牌；若拼点牌中包含黑桃牌，没赢的角色对赢的角色造成1点伤害。",
 }
 
-sufei27 = sgs.General(extension, "sufei27", "wu", 4)
+sufei27 = sgs.General(extension, "sufei27", "qun", 4)
+sufei27:setSecondKingdom("wu")
 
 lianpian27 = sgs.CreateTriggerSkill{
     name = "lianpian27",
@@ -410,6 +412,7 @@ sgs.LoadTranslationTable{
 }
 
 xuyou27 = sgs.General(extension, "xuyou27", "wei", 3)
+xuyou27:setSecondKingdom("qun")
 
 shicai27Card = sgs.CreateSkillCard{
     name = "shicai27Card",
@@ -433,8 +436,7 @@ shicai27Card = sgs.CreateSkillCard{
         room:setPlayerMark(source, mark, 1)
         room:broadcastSkillInvoke("shicai", source)
         room:showCard(source, id)
-        if room:getCardOwner(id) == source and room:getCardPlace(id) == sgs.Player_PlaceHand
-            and target:isAlive() then
+        if room:getCardOwner(id) == source and target:isAlive() then
             local reason = sgs.CardMoveReason(sgs.CardMoveReason_S_REASON_GIVE,
                 source:objectName(), target:objectName(), "shicai27", "")
             room:obtainCard(target, card, reason, true)
@@ -596,7 +598,7 @@ sgs.LoadTranslationTable{
     [":chenglve27"] = "你可以将基本牌当【火攻】使用，造成伤害后，目标弃置因此展示的牌。",
 }
 
-wujing27 = sgs.General(extension, "wujing27", "wu", 4)
+wujing = sgs.General(extension, "wujing", "wu", 4)
 
 diaogui27VS = sgs.CreateOneCardViewAsSkill{
     name = "diaogui27",
@@ -697,17 +699,18 @@ diaogui27 = sgs.CreateTriggerSkill{
     end,
 }
 
-wujing27:addSkill(diaogui27)
-wujing27:addSkill("fengyang")
+wujing:addSkill(diaogui27)
+wujing:addSkill("fengyang")
 
 sgs.LoadTranslationTable{
-    ["wujing27"] = "吴景",
-    ["#wujing27"] = "汗马鎏金",
+    ["wujing"] = "吴景",
+    ["#wujing"] = "汗马鎏金",
     ["diaogui27"] = "调归",
     [":diaogui27"] = "出牌阶段限一次。你可以将一张牌当【调虎离山】使用，若你的势力因此成为队列，此队列的角色各摸2张牌。",
 }
 
 tangzi27 = sgs.General(extension, "tangzi27", "wei", 4)
+tangzi27:setSecondKingdom("wu")
 
 xingzhao27Card = sgs.CreateSkillCard{
     name = "xingzhao27Card",
@@ -784,7 +787,8 @@ sgs.LoadTranslationTable{
     [":xingzhao27"] = "出牌阶段限一次。你可以对一名角色造成1点伤害，然后其可以弃置至多2张装备牌，摸弃置数量两倍的牌。",
 }
 
-mengda27 = sgs.General(extension, "mengda27", "wei", 4)
+mengda = sgs.General(extension, "mengda", "wei", 4)
+mengda:setSecondKingdom("shu")
 
 qiuan27 = sgs.CreateTriggerSkill{
     name = "qiuan27",
@@ -906,14 +910,14 @@ liangfan27_effect = sgs.CreateTriggerSkill{
     end,
 }
 
-mengda27:addSkill(qiuan27)
-mengda27:addSkill(liangfan27)
-mengda27:addSkill(liangfan27_effect)
+mengda:addSkill(qiuan27)
+mengda:addSkill(liangfan27)
+mengda:addSkill(liangfan27_effect)
 extension:insertRelatedSkills("liangfan27", "#liangfan27-effect")
 
 sgs.LoadTranslationTable{
-    ["mengda27"] = "孟达",
-    ["#mengda27"] = "怠军反复",
+    ["mengda"] = "孟达",
+    ["#mengda"] = "怠军反复",
     ["qiuan27"] = "求安",
     ["letter27"] = "函",
     [":qiuan27"] = "当你受到伤害时，若你没有“函”，你可以将其中一张造成伤害的实体牌置于武将牌上，称为“函”，然后防止此伤害。",
@@ -923,7 +927,8 @@ sgs.LoadTranslationTable{
     [":liangfan27"] = "准备阶段，你可以使用“函”，对目标造成伤害后你可以获得其一张牌，结算后若没有造成伤害，你失去1点体力。",
 }
 
-zhanglu27 = sgs.General(extension, "zhanglu27", "qun", 3)
+zhanglu = sgs.General(extension, "zhanglu", "qun", 3)
+zhanglu:setSecondKingdom("wei")
 
 bushi27Card = sgs.CreateSkillCard{
     name = "bushi27Card",
@@ -1037,12 +1042,12 @@ midao27 = sgs.CreateTriggerSkill{
     end,
 }
 
-zhanglu27:addSkill(bushi27)
-zhanglu27:addSkill(midao27)
+zhanglu:addSkill(bushi27)
+zhanglu:addSkill(midao27)
 
 sgs.LoadTranslationTable{
-    ["zhanglu27"] = "张鲁",
-    ["#zhanglu27"] = "政宽教惠",
+    ["zhanglu"] = "张鲁",
+    ["#zhanglu"] = "政宽教惠",
     ["bushi27"] = "布施",
     ["bushi27Card"] = "布施",
     ["@bushi27-give"] = "布施：将本次获得的牌分配给所选势力的角色",
@@ -1055,7 +1060,8 @@ sgs.LoadTranslationTable{
     [":midao27"] = "每回合限一次。与你势力相同的角色造成属性伤害时，你可以摸两张牌或令此伤害+1。",
 }
 
-liuqi27 = sgs.General(extension, "liuqi27", "qun", 3)
+liuqi = sgs.General(extension, "liuqi", "qun", 3)
+liuqi:setSecondKingdom("shu")
 
 local function wenji27Records(player, card)
     local records = {}
@@ -1238,16 +1244,16 @@ tunjiang27 = sgs.CreateTriggerSkill{
     end,
 }
 
-liuqi27:addSkill(wenji27)
-liuqi27:addSkill(wenji27_mod)
-liuqi27:addSkill(wenji27_effect)
-liuqi27:addSkill(tunjiang27)
+liuqi:addSkill(wenji27)
+liuqi:addSkill(wenji27_mod)
+liuqi:addSkill(wenji27_effect)
+liuqi:addSkill(tunjiang27)
 extension:insertRelatedSkills("wenji27", "#wenji27-mod")
 extension:insertRelatedSkills("wenji27", "#wenji27-effect")
 
 sgs.LoadTranslationTable{
-    ["liuqi27"] = "刘琦",
-    ["#liuqi27"] = "居外而安",
+    ["liuqi"] = "刘琦",
+    ["#liuqi"] = "居外而安",
     ["wenji27"] = "问计",
     ["#wenji27-mod"] = "问计",
     ["#wenji27-effect"] = "问计",
@@ -1259,7 +1265,8 @@ sgs.LoadTranslationTable{
     [":tunjiang27"] = "结束阶段，若你于此回合没有使用牌指定过其他角色，你可以摸X张牌（X为场上势力数）。",
 }
 
-pengyang27 = sgs.General(extension, "pengyang27", "qun", 3)
+pengyang = sgs.General(extension, "pengyang", "qun", 3)
+pengyang:setSecondKingdom("shu")
 
 -- 仅在本次以逸待劳结算期间记录弃牌，嵌套的普通以逸待劳不混入。
 local tongling27_effects = {}
@@ -1331,8 +1338,8 @@ tongling27 = sgs.CreateTriggerSkill{
     end,
 }
 
-pengyang27_record = sgs.CreateTriggerSkill{
-    name = "#pengyang27-record",
+pengyang_record = sgs.CreateTriggerSkill{
+    name = "#pengyang-record",
     global = true,
     priority = 5,
     events = {sgs.GeneralShown, sgs.CardEffect, sgs.PostCardEffected, sgs.ChoiceMade},
@@ -1454,17 +1461,17 @@ jinxian27 = sgs.CreateTriggerSkill{
     end,
 }
 
-pengyang27:addSkill(tongling27)
-pengyang27:addSkill(jinxian27)
-pengyang27:addSkill(pengyang27_record)
-extension:insertRelatedSkills("tongling27", "#pengyang27-record")
-extension:insertRelatedSkills("jinxian27", "#pengyang27-record")
+pengyang:addSkill(tongling27)
+pengyang:addSkill(jinxian27)
+pengyang:addSkill(pengyang_record)
+extension:insertRelatedSkills("tongling27", "#pengyang-record")
+extension:insertRelatedSkills("jinxian27", "#pengyang-record")
 
 sgs.LoadTranslationTable{
-    ["pengyang27"] = "彭羕",
-    ["#pengyang27"] = "误身的狂士",
+    ["pengyang"] = "彭羕",
+    ["#pengyang"] = "误身的狂士",
     ["tongling27"] = "通令",
-    ["#pengyang27-record"] = "通令/近陷",
+    ["#pengyang-record"] = "通令/近陷",
     ["tongling27_slash"] = "通令：对原受伤角色使用这张弃置的【杀】",
     [":tongling27"] = "每回合限一次。当你造成伤害后，你可以视为使用一张【以逸待劳】，然后你可以对该受伤角色依次使用其他角色因此弃置的【杀】。",
     ["jinxian27"] = "近陷",
@@ -1472,7 +1479,7 @@ sgs.LoadTranslationTable{
     [":jinxian27"] = "你明置该武将牌的回合结束时，你可以对任意名本回合明置过武将牌的其他角色各造成1点伤害。",
 }
 
-liuba27 = sgs.General(extension, "liuba27", "shu", 3)
+liuba = sgs.General(extension, "liuba", "shu", 3)
 
 qingyin27Card = sgs.CreateSkillCard{
     name = "qingyin27Card",
@@ -1512,11 +1519,11 @@ qingyin27 = sgs.CreateZeroCardViewAsSkill{
     end,
 }
 
-liuba27:addSkill("tongdu")
-liuba27:addSkill(qingyin27)
+liuba:addSkill("tongdu")
+liuba:addSkill(qingyin27)
 
 sgs.LoadTranslationTable{
-    ["liuba27"] = "刘巴",
+    ["liuba"] = "刘巴",
     ["qingyin27"] = "清隐",
     ["@qingyin27"] = "清隐",
     [":qingyin27"] = "限定技。出牌阶段，你可以令所有与你势力相同的角色各回复1点体力，然后你移除此武将牌。",
@@ -1595,7 +1602,6 @@ siming_use = sgs.CreateTriggerSkill{
         return false
     end,
 }
-
 
 siming_leave = sgs.CreateTriggerSkill{
     name = "#siming-leave",
@@ -1801,7 +1807,7 @@ sgs.LoadTranslationTable{
     [":yanwangxuezhou"] = "装备牌·防具\n\n锁定技。当你受到【杀】的伤害时，若你有手牌，你须弃置一张手牌，防止此伤害；若你没有手牌，此伤害+1。",
     ["@yanwangxuezhou-discard"] = "燕王血胄：弃置一张手牌，防止此次【杀】的伤害",
     ["siming"] = "司命",
-    [":siming"] = "装备牌·宝物\n\n锁定技。你使用此牌时，你回复所有体力并将手牌摸至五张；此牌离开你的装备区时，你失去所有体力。",
+    [":siming"] = "装备牌·宝物\n\n锁定技。此牌进入你的装备区时，你回复所有体力并将手牌摸至五张；此牌离开你的装备区时，你失去所有体力。",
     ["xuesezhixi"] = "血色之玺",
     ["xuesezhixi_skill"] = "血色之玺",
     [":xuesezhixi"] = "装备牌·宝物\n\n摸牌阶段，你多摸两张牌；未确定势力的其他角色出牌阶段开始时，其可以视为对你使用一张【知己知彼】。",
