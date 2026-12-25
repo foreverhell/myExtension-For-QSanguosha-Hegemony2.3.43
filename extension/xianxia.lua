@@ -1929,6 +1929,95 @@ sgs.LoadTranslationTable{
     [":weipo"] = "锁定技。你受到伤害后，你摸X张牌，然后弃置X-1张牌，X为你的体力值",
 }
 ]]
+huangquan = sgs.General(extension, "huangquan", "shu", 3)  
+huangquan:setSecondKingdom("wei")
+
+dianhu = sgs.CreateTriggerSkill{
+	name = "dianhu",
+	events = {sgs.GeneralShowed, sgs.Damage, sgs.Death},
+	frequency = sgs.Skill_Compulsory,
+    can_trigger = function(self, event, room, player, data)
+		if event == sgs.GeneralShowed and player:cheakSkillLocation("dianhu", data) then
+            return self:objectName()
+        elseif event == sgs.Damage then
+            local damage = data:toDamage()
+            if damage.to:getMark("dianhu_target") > 0 then
+                local owner = room:findPlayerBySkillName(self:objectName())
+                if not (owner and owner:isAlive() and owner:hasSkill(self:objectName())) then return "" end
+                if damage.from and owner:isFriendWith(damage.from) then
+                    return self:objectName()
+                end
+            end
+        elseif event == sgs.Death then
+            local death = data:toDeath()
+            if death.who:getMark("dianhu_target") > 0 then
+                local owner = room:findPlayerBySkillName(self:objectName())
+                if owner and owner:isAlive() and owner:hasSkill(self:objectName()) then
+                    return self:objectName()
+                end
+            end
+		end
+		return ""
+	end,
+    on_cost = function(self, event, room, player, data)
+        return true
+	end,
+    on_effect = function(self, event, room, player, data)
+        if event == sgs.GeneralShowed or event == sgs.Death then
+            local target = room:askForPlayerChosen(player, room:getOtherPlayers(player), self:objectName())
+            room:setPlayerMark(target, "dianhu_target", 1)
+        elseif event == sgs.Damage then
+            local damage = data:toDamage()
+            damage.from:drawCards(1,self:objectName())
+        end
+    end
+}
+
+
+jianjiCard = sgs.CreateSkillCard{  
+    name = "jianjiCard",  
+    target_fixed = false,  
+    will_throw = false,  
+    filter = function(self, targets, to_select)  
+        return #targets == 0
+    end,  
+    feasible = function(self, targets)  
+        return #targets == 1
+    end,  
+    on_use = function(self, room, source, targets)  
+        local target = targets[1]
+        target:drawCards(1,self:objectName())
+        local card_id = target:handCards():last()
+        local card = sgs.Sanguosha:getCard(card_id)
+        if card:isKindOf("Jink") or card:isKindOf("Nullification") or card:isKindOf("ThreatenEmperor") then
+            return false
+        end
+        room:setPlayerMark(target, "zhuikongCardid", card_id + 1)
+        local prompt = "你可以使用这张牌（【"
+        room:askForUseCard(target, "@@zhuikongUse", prompt .. card:getName() .. "】）")
+        room:setPlayerMark(target, "zhuikongCardid", 0)
+    end
+}
+jianji = sgs.CreateZeroCardViewAsSkill{  
+    name = "jianji",  
+    view_as = function(self)  
+        local jianjiCard = jianjiCard:clone()  
+        jianjiCard:setSkillName(self:objectName())  
+        jianjiCard:setShowSkill(self:objectName())  
+        return jianjiCard  
+    end,  
+    enabled_at_play = function(self, player)  
+        return not player:hasUsed("#jianjiCard")  
+    end  
+}  
+huangquan:addSkill(dianhu)
+huangquan:addSkill(jianji)
+sgs.LoadTranslationTable{
+    ["dianhu"] = "点虎",
+    [":dianhu"] = "锁定技。你明置此武将时，你选择一名其他角色，与你势力相同的角色对其造成伤害后，伤害源摸一张牌；该角色死亡后，你另选择一名其他角色",
+    ["jianji"] = "谏计",
+    [":jianji"] = "出牌阶段限一次。你可以令一名角色摸一张牌，然后其可以使用之"
+}
 liubian = sgs.General(extension, "liubian", "qun", 3)  -- 吴国，4血，男性  
 shiyuan = sgs.CreateTriggerSkill{  
     name = "shiyuan",  
@@ -2282,61 +2371,6 @@ sgs.LoadTranslationTable{
     ["liuyao"] = "刘繇",
     ["zhannan"] = "战难",
     [":zhannan"] = "出牌阶段限一次。你可以与一名其他角色拼点，赢的角色本回合下次杀的伤害+1",
-}
-quyi = sgs.General(extension, "quyi", "qun", 4)
-
-yiqi = sgs.CreateTriggerSkill{  
-    name = "yiqi",  
-    events = {sgs.EventPhaseStart, sgs.Damage},
-    can_trigger = function(self, event, room, player, data)  
-        if not player or not player:isAlive() or not player:hasSkill(self:objectName()) then  
-            return ""  
-        end  
-        if event == sgs.EventPhaseStart and player:getPhase() == sgs.Player_Start then
-            return self:objectName()
-        elseif event == sgs.Damage then
-            return self:objectName()
-        end
-        return ""  
-    end,  
-      
-    on_cost = function(self, event, room, player, data)  
-        if event == sgs.EventPhaseStart and player:getPhase() == sgs.Player_Start then
-            return player:askForSkillInvoke(self:objectName(), data)  
-        elseif event == sgs.Damage then
-            return true
-        end
-    end,  
-      
-    on_effect = function(self, event, room, player, data)  
-        if event == sgs.EventPhaseStart and player:getPhase() == sgs.Player_Start then
-            local targets = sgs.SPlayerList()  
-            for _, p in sgs.qlist(room:getAlivePlayers()) do  
-                if not player:isFriendWith(p) then  
-                    targets:append(p)  
-                end  
-            end  
-            if not targets:isEmpty() then  
-                local target = room:askForPlayerChosen(player, targets, self:objectName(), "@firstshow-give")  
-                if target then  
-                    target:gainMark("@firstshow",1)
-                end  
-            end 
-        elseif event == sgs.Damage then
-            local damage = data:toDamage()
-            if damage.to:getMark("@firstshow") > 0 then
-                damage.to:loseMark("@firstshow",1)
-                player:gainMark("@firstshow",1)
-            end
-        end
-        return false  
-    end  
-}  
-quyi:addSkill(yiqi)
-sgs.LoadTranslationTable{
-    ["quyi"] = "麹义",
-    ["yiqi"] = "刈旗",
-    [":yiqi"] = "准备阶段，你可以令一名势力不同角色获得先驱。你对角色造成伤害后，你可以获得其先驱"
 }
 ]]
 simashi = sgs.General(extension, "simashi", "wei", 3)
