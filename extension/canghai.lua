@@ -4813,7 +4813,8 @@ daming = sgs.CreateTriggerSkill{
 }
 pengyang_canghai:addSkill(daming)
 -- 添加翻译  
-sgs.LoadTranslationTable{  
+sgs.LoadTranslationTable{
+    ["pengyang_canghai"] = "彭羕",
     ["daming"] = "达命",  
     [":daming"] = "与你势力相同的角色出牌阶段开始时，你可以弃置一张锦囊令一名角色横置，并摸X张牌（X为横置角色的势力数），然后你选择令当前回合角色（1）视为对你指定的另一名角色使用一张不计入次数的雷杀（2）恢复1点体力",  
 }
@@ -7487,6 +7488,37 @@ sgs.LoadTranslationTable{
 
 }  
 
+zhangwen = sgs.General(extension, "zhangwen", "wu", 3)
+
+songshuVS = sgs.CreateFilterSkill{
+    name = "songshu",
+    view_filter = function(self, card, player)
+        return player and player:hasShownSkill("songshu")
+            and card:isRed() and not card:isTransferable()
+            and player:getRoom():getCardPlace(card:getEffectiveId()) == sgs.Player_PlaceHand
+    end,
+    view_as = function(self, card, player)
+        local wrapped = sgs.Sanguosha:getWrappedCard(card:getEffectiveId())
+        wrapped:setTransferable(true)
+        wrapped:setModified(true)
+        return wrapped
+    end,
+}
+
+songshu = sgs.CreateTriggerSkill{
+    name = "songshu",
+    frequency = sgs.Skill_Compulsory,
+    can_preshow = false,
+    view_as_skill = songshuVS,
+}
+
+zhangwen:addSkill(songshu)
+
+sgs.LoadTranslationTable{
+    ["zhangwen"] = "张温",
+    ["songshu"] = "颂蜀",
+    [":songshu"] = "锁定技，你的红色手牌视为具有“合纵”标识。",
+}
 
 zhangxiu_canghai = sgs.General(extension, "zhangxiu_canghai", "qun", 4) 
 congjianGive = sgs.CreateTriggerSkill{
