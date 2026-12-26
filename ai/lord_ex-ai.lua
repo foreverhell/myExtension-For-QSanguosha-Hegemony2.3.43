@@ -65,10 +65,19 @@ end
 
 --唐咨
 sgs.ai_skill_invoke.xingzhao = function(self, data)
-	if not self:willShowForAttack() then
-    return false
+	local damage = data:toDamage()
+  if damage and damage.from then
+    local hclen_damage = damage.from:getHandcardNum()
+    local hclen_self = self.player:getHandcardNum()
+    if self:isFriend(damage.from) and hclen_damage ~= hclen_self then
+      return true
+    else
+      if not self:isFriend(damage.from) and hclen_damage > hclen_self then
+        return true
+      end
+    end
   end
-	return true
+	return false
 end
 
 sgs.ai_skill_invoke.xunxun_tangzi = true

@@ -1567,6 +1567,9 @@ sgs.ai_skill_playerchosen.yongjin = function(self, _targets, max_num, min_num)
 
 		local friends = {}--没有敌人则简单转移队友装备
 		for _, friend in ipairs(self.friends) do
+			if friend:getTreasure() and friend:getTreasure():isKindOf("siming") then
+				continue
+			end
 			if self:getMoveCardorTarget(friend, "." ,"e") then
 				table.insert(friends, friend)
 			end
@@ -1863,8 +1866,8 @@ sgs.ai_skill_choice["transform_diancai"] = function(self, choices)
 	if self.player:hasSkills("keshou|hunshang") and self:isWeak() and sgs.findPlayerByShownSkillName("buqu") then
 		return "no"
 	end
-	if self.player:inDeputySkills("buqu") then
-		return self.player:getPile("scars"):length() <= 4 and "no" or "yes"
+	if self.player:inDeputySkills("buqu") or self.player:inDeputySkills("jiebuqu") then
+		return self.player:getPile("scars"):length() <= 3 and "no" or "yes"
 	end
 	if self.player:hasSkill("congcha") then
 		local congcha_draw = true
