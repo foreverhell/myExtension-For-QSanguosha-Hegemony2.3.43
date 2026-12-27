@@ -7490,6 +7490,35 @@ sgs.LoadTranslationTable{
 
 zhangwen = sgs.General(extension, "zhangwen", "wu", 3)
 
+heyi4 = sgs.CreateTriggerSkill{
+    name = "heyi4",
+    events = {sgs.CardFinished},
+    frequency = sgs.Skill_Compulsory,
+
+    can_trigger = function(self, event, room, player, data)
+        if not player or not player:isAlive() then return "" end
+        if not skillTriggerable(player, self:objectName()) then return "" end
+
+        local use = data:toCardUse()
+        if use.card and use.card:isKindOf("TransferCard") then
+            if use.to and not use.to:isEmpty() and use.to:first():hasShownOneGeneral() then
+                return self:objectName()
+            end
+        end
+
+        return ""
+    end,
+
+    on_cost = function(self, event, room, player, data)
+        return player:hasShownSkill(self:objectName()) or player:askForSkillInvoke(self:objectName(), data)
+    end,
+
+    on_effect = function(self, event, room, player, data)
+        player:drawCards(1, self:objectName())
+        return false
+    end
+}
+
 songshuVS = sgs.CreateFilterSkill{
     name = "songshu",
     view_filter = function(self, card, player)
@@ -7512,10 +7541,13 @@ songshu = sgs.CreateTriggerSkill{
     view_as_skill = songshuVS,
 }
 
+zhangwen:addSkill(heyi4)
 zhangwen:addSkill(songshu)
 
 sgs.LoadTranslationTable{
     ["zhangwen"] = "张温",
+    ["heyi4"] = "合异",
+    [":heyi4"] = "锁定技，你因合纵摸牌后摸一张牌。",
     ["songshu"] = "颂蜀",
     [":songshu"] = "锁定技，你的红色手牌视为具有“合纵”标识。",
 }
@@ -7962,8 +7994,19 @@ zhugedan:setSecondKingdom("wu")
 gongao = sgs.CreateTriggerSkill{  
     name = "gongao",  
     frequency = sgs.Skill_Compulsory, -- 锁定技  
-    events = {sgs.Death},  
-    can_trigger = function(self, event, room, player, data)  
+    events = {sgs.Death, sgs.BuryVictim},
+    on_record = function(self, event, room, player, data)
+        if event ~= sgs.BuryVictim then return end
+        local death = data:toDeath()
+        if death.who and death.who:hasFlag("gongao_skip_reward") then
+            room:setPlayerFlag(death.who, "-gongao_skip_reward")
+            death.damage = nil
+            data:setValue(death)
+        end
+    end,
+
+    can_trigger = function(self, event, room, player, data)
+        if event ~= sgs.Death then return "" end
         local death = data:toDeath()  
         local killer = death.damage and death.damage.from or nil  
         
@@ -7989,7 +8032,8 @@ gongao = sgs.CreateTriggerSkill{
     on_effect = function(self, event, room, player, data, ask_who)  
         local death = data:toDeath()  
         local killer = death.damage.from  
-        local dead_player = death.who  
+        local dead_player = death.who
+        room:setPlayerFlag(dead_player, "gongao_skip_reward")
         room:setPlayerFlag(ask_who,"gongao_" .. death.who:objectName())
         -- 查找与死亡角色势力相同的存活角色  
         local same_kingdom_players = sgs.SPlayerList()  
@@ -8048,7 +8092,7 @@ sgs.LoadTranslationTable{
 ["zhugedan"] = "诸葛诞",  
 ["illustrator:zhugedan"] = "插画师名称",  
 ["gongao"] = "功獒",  
-[":gongao"] = "锁定技，你杀死角色后，若有与其势力相同的角色存活，你对与其势力相同的角色各造成1点伤害；若没有与其势力相同的角色存活，你获得1个额外回合。",
+[":gongao"] = "锁定技，你杀死角色不执行奖惩，若有与其势力相同的角色存活，你对与其势力相同的角色各造成1点伤害；若没有与其势力相同的角色存活，此回合结束后你获得1个额外回合。",
 ["weizhong"] = "威重",
 [":weizhong"] = "你体力减少时，你可以摸一张牌，若你没有手牌，则改为摸2张"
 }
