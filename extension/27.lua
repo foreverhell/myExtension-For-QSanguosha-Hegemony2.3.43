@@ -1270,10 +1270,77 @@ pengyang:setSecondKingdom("shu")
 
 -- 仅在本次以逸待劳结算期间记录弃牌，嵌套的普通以逸待劳不混入。
 local tongling27_effects = {}
-local tongling27_uses = {}
+local tongling27_owners = {}
+local tongling27_serial = 0
+
+local function tongling27Slash(card)
+    local slash = sgs.Sanguosha:cloneCard(card:objectName(), card:getSuit(), card:getNumber())
+    slash:addSubcard(card)
+    slash:setSkillName("tongling27")
+    slash:setShowSkill("tongling27")
+    return slash
+end
+
+local function tongling27CanTarget(source, target, slash)
+    return target and target:isAlive()
+        and not source:isCardLimited(slash, sgs.Card_MethodUse)
+        and source:canSlash(target, slash, false)
+end
+
+tongling27Card = sgs.CreateSkillCard{
+    name = "tongling27Card",
+    will_throw = false,
+    target_fixed = true,
+    on_validate = function(self, use)
+        local id = self:getSubcards():first()
+        if not use.from:getPile("tongling27_slashes"):contains(id) then
+            return nil
+        end
+        local target_name = use.from:getTag("tongling27_target"):toString()
+        if target_name == "" then return nil end
+        local target = use.from:getRoom():findPlayer(target_name)
+        local slash = tongling27Slash(sgs.Sanguosha:getCard(id))
+        if not tongling27CanTarget(use.from, target, slash) then
+            slash:deleteLater()
+            return nil
+        end
+        local targets = sgs.SPlayerList()
+        targets:append(target)
+        use.to = targets
+        slash:deleteLater()
+        return slash
+    end,
+}
+
+tongling27VS = sgs.CreateOneCardViewAsSkill{
+    name = "tongling27",
+    response_pattern = "@@tongling27",
+    expand_pile = "tongling27_slashes",
+    view_filter = function(self, card)
+        if not card:isKindOf("Slash")
+            or not sgs.Self:getPile("tongling27_slashes"):contains(card:getEffectiveId()) then return false end
+        local slash = tongling27Slash(card)
+        local allowed = not sgs.Self:isCardLimited(slash, sgs.Card_MethodUse)
+        slash:deleteLater()
+        return allowed
+    end,
+    view_as = function(self, card)
+        local skill_card = tongling27Card:clone()
+        skill_card:addSubcard(card)
+        skill_card:setSkillName("tongling27")
+        return skill_card
+    end,
+    enabled_at_play = function(self, player)
+        return false
+    end,
+    enabled_at_response = function(self, player, pattern)
+        return pattern == "@@tongling27"
+    end,
+}
 
 tongling27 = sgs.CreateTriggerSkill{
     name = "tongling27",
+    view_as_skill = tongling27VS,
     events = {sgs.Damage},
     can_trigger = function(self, event, room, player, data)
         if not (player and player:isAlive() and player:hasSkill(self:objectName())
@@ -1299,40 +1366,41 @@ tongling27 = sgs.CreateTriggerSkill{
         local card = sgs.Sanguosha:cloneCard("await_exhausted", sgs.Card_NoSuit, 0)
         card:setSkillName(self:objectName())
         card:setShowSkill(self:objectName())
-        local context = {room = room, card = card, owner = player, slashes = {}}
-        table.insert(tongling27_uses, context)
+        tongling27_serial = tongling27_serial + 1
+        local token = tostring(tongling27_serial)
+        card:setTag("tongling27_token", sgs.QVariant(token))
+        tongling27_owners[token] = player
         room:broadcastSkillInvoke("tongling", player)
         -- 内置牌负责同势力目标、摸牌、弃牌和无懈等完整流程。
         room:useCard(sgs.CardUseStruct(card, player, sgs.SPlayerList()), false)
-        for i = #tongling27_uses, 1, -1 do
-            if tongling27_uses[i] == context then table.remove(tongling27_uses, i) break end
-        end
+        tongling27_owners[token] = nil
         card:deleteLater()
-        for _, id in ipairs(context.slashes) do
-            if not (player:isAlive() and victim and victim:isAlive()) then break end
-            if room:getCardPlace(id) == sgs.Player_DiscardPile then
-                local original = sgs.Sanguosha:getCard(id)
-                local slash = sgs.Sanguosha:cloneCard(original:objectName(), original:getSuit(), original:getNumber())
-                slash:addSubcard(id)
-                slash:setSkillName(self:objectName())
-                slash:setShowSkill(self:objectName())
-                if not player:isCardLimited(slash, sgs.Card_MethodUse)
-                    and player:canSlash(victim, slash, true) then
-                    local prompt = sgs.QVariant()
-                    prompt:setValue(victim)
-                    player:setTag("tongling27_slash_id", sgs.QVariant(id))
-                    if player:askForSkillInvoke("tongling27_slash", prompt) then
-                        -- 询问后再次检查，以免插入结算改变牌或目标状态。
-                        if player:isAlive() and victim:isAlive() and room:getCardPlace(id) == sgs.Player_DiscardPile
-                            and not player:isCardLimited(slash, sgs.Card_MethodUse)
-                            and player:canSlash(victim, slash, true) then
-                            room:useCard(sgs.CardUseStruct(slash, player, victim), false)
-                        end
-                    end
-                    player:removeTag("tongling27_slash_id")
-                end
+        if victim then player:setTag("tongling27_target", sgs.QVariant(victim:objectName())) end
+        while player:isAlive() and victim and victim:isAlive() do
+            local pile = player:getPile("tongling27_slashes")
+            local playable = false
+            for _, id in sgs.qlist(pile) do
+                local slash = tongling27Slash(sgs.Sanguosha:getCard(id))
+                playable = tongling27CanTarget(player, victim, slash)
                 slash:deleteLater()
+                if playable then break end
             end
+            if not playable then break end
+            room:setPlayerFlag(player, "slashDisableExtraTarget")
+            local used = room:askForUseCard(player, "@@tongling27",
+                "@tongling27-use:" .. victim:objectName(), -1, sgs.Card_MethodUse, false)
+            room:setPlayerFlag(player, "-slashDisableExtraTarget")
+            if not used or player:getPile("tongling27_slashes"):length() >= pile:length() then break end
+        end
+        player:removeTag("tongling27_target")
+        local remaining = player:getPile("tongling27_slashes")
+        if not remaining:isEmpty() then
+            local dummy = sgs.DummyCard()
+            for _, id in sgs.qlist(remaining) do dummy:addSubcard(id) end
+            local reason = sgs.CardMoveReason(sgs.CardMoveReason_S_REASON_REMOVE_FROM_PILE,
+                player:objectName(), "tongling27", "")
+            room:throwCard(dummy, reason, nil)
+            dummy:deleteLater()
         end
         return false
     end,
@@ -1364,13 +1432,15 @@ pengyang_record = sgs.CreateTriggerSkill{
         elseif event == sgs.CardEffect then
             local effect = data:toCardEffect()
             if effect.card and effect.card:isKindOf("AwaitExhausted") then
-                table.insert(tongling27_effects, {room = room, card = effect.card, target = effect.to})
+                table.insert(tongling27_effects, {token = effect.card:getTag("tongling27_token"):toString(),
+                    target = effect.to:objectName()})
             end
         elseif event == sgs.PostCardEffected then
             local effect = data:toCardEffect()
             for i = #tongling27_effects, 1, -1 do
                 local entry = tongling27_effects[i]
-                if entry.room == room and entry.card == effect.card and entry.target == effect.to then
+                if effect.card and effect.to and entry.token == effect.card:getTag("tongling27_token"):toString()
+                    and entry.target == effect.to:objectName() then
                     table.remove(tongling27_effects, i)
                     break
                 end
@@ -1379,18 +1449,11 @@ pengyang_record = sgs.CreateTriggerSkill{
             -- askForDiscard 的移动原因不一定携带牌名，ChoiceMade 则明确记录弃牌来源。
             local discarded = string.match(data:toString(), "^cardDiscard:await_exhausted:(.*)$")
             if not discarded then return end
-            local effect
-            for i = #tongling27_effects, 1, -1 do
-                if tongling27_effects[i].room == room then effect = tongling27_effects[i] break end
-            end
-            if not effect or effect.card:getSkillName() ~= "tongling27" then return end
-            local context
-            for i = #tongling27_uses, 1, -1 do
-                if tongling27_uses[i].room == room and tongling27_uses[i].card == effect.card then
-                    context = tongling27_uses[i] break
-                end
-            end
-            if not context or effect.target == context.owner or effect.target ~= player then return end
+            local effect = tongling27_effects[#tongling27_effects]
+            if not effect or effect.token == "" or not player then return end
+            local owner = tongling27_owners[effect.token]
+            if not owner or effect.target == owner:objectName()
+                or effect.target ~= player:objectName() or not owner:isAlive() then return end
             local discarded_card = sgs.Card_Parse(discarded)
             if not discarded_card then return end
             local ids = discarded_card:getSubcards()
@@ -1399,8 +1462,9 @@ pengyang_record = sgs.CreateTriggerSkill{
                 ids:append(discarded_card:getEffectiveId())
             end
             for _, id in sgs.qlist(ids) do
-                if sgs.Sanguosha:getCard(id):isKindOf("Slash") and not table.contains(context.slashes, id) then
-                    table.insert(context.slashes, id)
+                if sgs.Sanguosha:getCard(id):isKindOf("Slash")
+                    and room:getCardPlace(id) == sgs.Player_DiscardPile then
+                    owner:addToPile("tongling27_slashes", id, true)
                 end
             end
         end
@@ -1471,8 +1535,11 @@ sgs.LoadTranslationTable{
     ["pengyang"] = "彭羕",
     ["#pengyang"] = "误身的狂士",
     ["tongling27"] = "通令",
-    ["#pengyang-record"] = "通令/近陷",
+    ["tongling27Card"] = "通令",
+    ["#pengyang27-record"] = "通令/近陷",
     ["tongling27_slash"] = "通令：对原受伤角色使用这张弃置的【杀】",
+    ["tongling27_slashes"] = "通令",
+    ["@tongling27-use"] = "通令：你可以选择“通令”牌堆中的一张【杀】对 %src 使用",
     [":tongling27"] = "每回合限一次。当你造成伤害后，你可以视为使用一张【以逸待劳】，然后你可以对该受伤角色依次使用其他角色因此弃置的【杀】。",
     ["jinxian27"] = "近陷",
     ["@jinxian27-target"] = "近陷：选择任意名本回合明置过武将牌的其他角色，各对其造成1点伤害",
@@ -1527,6 +1594,165 @@ sgs.LoadTranslationTable{
     ["qingyin27"] = "清隐",
     ["@qingyin27"] = "清隐",
     [":qingyin27"] = "限定技。出牌阶段，你可以令所有与你势力相同的角色各回复1点体力，然后你移除此武将牌。",
+}
+
+caohong = sgs.General(extension, "caohong", "wei", 4)
+
+local function huyuan27Target(source, target, current)
+    return target:isAlive() and target:objectName() ~= source:objectName()
+        and (not current or target:objectName() ~= current:objectName())
+        and not source:isFriendWith(target)
+end
+
+huyuan27_prohibit = sgs.CreateProhibitSkill{
+    name = "#huyuan27-prohibit",
+    is_prohibited = function(self, from, to, card)
+        if not (from and to and card and card:getSkillName() == "huyuan27") then return false end
+        local current = from:property("huyuan27_current"):toString()
+        return to:objectName() == from:objectName() or to:objectName() == current
+            or from:isFriendWith(to)
+    end,
+}
+
+huyuan27VS = sgs.CreateOneCardViewAsSkill{
+    name = "huyuan27",
+    response_pattern = "@@huyuan27",
+    filter_pattern = ".|.|.|hand,equipped",
+    view_as = function(self, card)
+        local trick = sgs.Sanguosha:cloneCard("lure_tiger", card:getSuit(), card:getNumber())
+        trick:addSubcard(card)
+        trick:setSkillName("huyuan27")
+        trick:setShowSkill("huyuan27")
+        return trick
+    end,
+    enabled_at_play = function(self, player) 
+        return false 
+    end,
+    enabled_at_response = function(self, player, pattern) 
+        return pattern == "@@huyuan27" 
+    end,
+}
+
+huyuan27 = sgs.CreateTriggerSkill{
+    name = "huyuan27",
+    view_as_skill = huyuan27VS,
+    events = {sgs.TargetConfirming},
+    can_trigger = function(self, event, room, player, data)
+        local use = data:toCardUse()
+        if not (player and player:isAlive() and use.card and use.card:isKindOf("Slash")
+            and use.to:contains(player)) then return "" end
+        local skills, owners = {}, {}
+        for _, owner in sgs.qlist(room:findPlayersBySkillName(self:objectName())) do
+            if owner:isAlive() and not owner:isNude() and owner:isFriendWith(player) then
+                for _, target in sgs.qlist(room:getOtherPlayers(owner)) do
+                    if huyuan27Target(owner, target, room:getCurrent()) then
+                        table.insert(skills, self:objectName())
+                        table.insert(owners, owner:objectName())
+                        break
+                    end
+                end
+            end
+        end
+        return table.concat(skills, "|"), table.concat(owners, "|")
+    end,
+    on_cost = function(self, event, room, player, data, ask_who)
+        local current = room:getCurrent()
+        room:setPlayerProperty(ask_who, "huyuan27_current", sgs.QVariant(current and current:objectName() or ""))
+        room:askForUseCard(ask_who, "@@huyuan27", "@huyuan27-use:" .. player:objectName())
+        room:setPlayerProperty(ask_who, "huyuan27_current", sgs.QVariant(""))
+        return false
+    end,
+}
+
+heyi27_summon = sgs.CreateArraySummonCard{name = "heyi27"}
+heyi27VS = sgs.CreateArraySummonSkill{
+    name = "heyi27",
+    array_summon_card = heyi27_summon,
+}
+heyi27 = sgs.CreateTriggerSkill{
+    name = "heyi27",
+    is_battle_array = true,
+    battle_array_type = sgs.Formation,
+    view_as_skill = heyi27VS,
+    events = {},
+}
+
+local function hasHeyi27Kangkai(room, player)
+    for _, owner in sgs.qlist(room:findPlayersBySkillName("heyi27")) do
+        if owner:isAlive() and owner:hasShownSkill("heyi27") and player:inFormationRalation(owner) then
+            return true
+        end
+    end
+    return false
+end
+
+heyi27_kangkai = sgs.CreateTriggerSkill{
+    name = "#heyi27-kangkai",
+    global = true,
+    events = {sgs.TargetConfirmed},
+    can_trigger = function(self, event, room, player, data)
+        local use = data:toCardUse()
+        if not (room:alivePlayerCount() >= 4 and player and player:isAlive()
+            and use.card and use.card:isKindOf("Slash") and use.to:contains(player)) then return "" end
+        local skills, owners = {}, {}
+        for _, owner in sgs.qlist(room:getAlivePlayers()) do
+            if owner:distanceTo(player) <= 1 and hasHeyi27Kangkai(room, owner) then
+                table.insert(skills, self:objectName())
+                table.insert(owners, owner:objectName())
+            end
+        end
+        return table.concat(skills, "|"), table.concat(owners, "|")
+    end,
+    on_cost = function(self, event, room, player, data, ask_who)
+        return ask_who:askForSkillInvoke("kangkai27", sgs.QVariant(player:objectName()))
+    end,
+    on_effect = function(self, event, room, player, data, ask_who)
+        ask_who:drawCards(1, "kangkai27")
+        if not (ask_who:isAlive() and player:isAlive() and not ask_who:isNude() and ask_who ~= player) then return false end
+        local ids = room:askForExchange(ask_who, "kangkai27", 1, 1,
+            "@kangkai27-give:" .. player:objectName(), "", ".|.|.|hand,equipped")
+        if ids:isEmpty() then return false end
+        local id = ids:first()
+        if not (player:isAlive() and ask_who:isAlive() and room:getCardOwner(id) == ask_who) then return false end
+        local card = sgs.Sanguosha:getCard(id)
+        if player:objectName() ~= ask_who:objectName() or room:getCardPlace(id) ~= sgs.Player_PlaceHand then
+            local reason = sgs.CardMoveReason(sgs.CardMoveReason_S_REASON_GIVE,
+                ask_who:objectName(), player:objectName(), "kangkai27", "")
+            room:obtainCard(player, card, reason, true)
+        end
+        if player:isAlive() and room:getCardOwner(id) == player and room:getCardPlace(id) == sgs.Player_PlaceHand then
+            room:showCard(player, id)
+            if card:isKindOf("EquipCard") and card:isAvailable(player)
+                and not player:isCardLimited(card, sgs.Card_MethodUse)
+                and player:askForSkillInvoke("kangkai27_equip", sgs.QVariant(id))
+                and player:isAlive() and room:getCardOwner(id) == player
+                and room:getCardPlace(id) == sgs.Player_PlaceHand and card:isAvailable(player) then
+                room:useCard(sgs.CardUseStruct(card, player, player))
+            end
+        end
+        return false
+    end,
+}
+
+caohong:addSkill(huyuan27)
+caohong:addSkill(huyuan27_prohibit)
+caohong:addSkill(heyi27)
+caohong:addSkill(heyi27_kangkai)
+extension:insertRelatedSkills("huyuan27", "#huyuan27-prohibit")
+extension:insertRelatedSkills("heyi27", "#heyi27-kangkai")
+
+sgs.LoadTranslationTable{
+    ["caohong"] = "曹洪",
+    ["huyuan27"] = "护援",
+    [":huyuan27"] = "与你势力相同的角色成为【杀】的目标时，你可以将一张牌当【调虎离山】对非当前回合的其他势力角色使用。",
+    ["@huyuan27-use"] = "护援：%src 成为【杀】的目标，你可以将一张牌当【调虎离山】使用",
+    ["heyi27"] = "鹤翼",
+    [":heyi27"] = "阵法技。与你处于同一队列的角色视为拥有“慷慨”。",
+    ["#heyi27-kangkai"] = "慷慨",
+    ["kangkai27"] = "慷慨",
+    [":kangkai27"] = "当一名角色成为【杀】的目标后，若你与其距离1以内，你可以摸一张牌，然后交给其一张牌并展示之，若此牌为装备牌，其可以使用之。",
+    ["@kangkai27-give"] = "慷慨：选择一张牌交给 %src 并展示之",
+    ["kangkai27_equip"] = "慷慨：你可以使用刚展示的装备牌",
 }
 
 yanwangxuezhou = sgs.CreateArmor{
