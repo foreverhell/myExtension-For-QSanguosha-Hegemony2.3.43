@@ -1,9 +1,9 @@
 extension = sgs.Package("qunlanghuanding", sgs.Package_GeneralPack)
 
-yuejin_qunlang = sgs.General(extension, "yuejin_qunlang", "wei", 4)
+yuejin = sgs.General(extension, "yuejin", "wei", 4)
 
-xiaoguoQunlang = sgs.CreateTriggerSkill{
-    name = "xiaoguoQunlang",
+xiaoguo27 = sgs.CreateTriggerSkill{
+    name = "xiaoguo27",
     events = {sgs.EventPhaseStart},
     frequency = sgs.Skill_Frequent,
 
@@ -29,7 +29,7 @@ xiaoguoQunlang = sgs.CreateTriggerSkill{
     end,
 
     on_cost = function(self, event, room, player, data, ask_who)
-        local prompt = "@xiaoguoQunlang:" .. player:objectName()
+        local prompt = "@xiaoguo27:" .. player:objectName()
         local card = room:askForCard(ask_who, ".|.|.|hand", prompt, data, sgs.Card_MethodDiscard)
         if card then
             room:doAnimate(1, ask_who:objectName(), player:objectName())
@@ -51,7 +51,7 @@ xiaoguoQunlang = sgs.CreateTriggerSkill{
         room:damage(damage)
 
         if player:isAlive() and player:hasEquip() and player:isWounded() then
-            local prompt = "@xiaoguoQunlang-discard:" .. ask_who:objectName()
+            local prompt = "@xiaoguo27-discard:" .. ask_who:objectName()
             local card = room:askForCard(player, ".|.|.|equipped", prompt, data, sgs.Card_MethodDiscard)
             if card and player:isAlive() and player:isWounded() then
                 local recover = sgs.RecoverStruct()
@@ -65,33 +65,33 @@ xiaoguoQunlang = sgs.CreateTriggerSkill{
     end
 }
 
-yuejin_qunlang:addSkill(xiaoguoQunlang)
+yuejin:addSkill(xiaoguo27)
 
-bianfuren_qunlang = sgs.General(extension, "bianfuren_qunlang", "wei", 3, false)
+bianfuren = sgs.General(extension, "bianfuren", "wei", 3, false)
 
-wanweiQunlangCard = sgs.CreateSkillCard{
-    name = "wanweiQunlangCard",
+wanwei27Card = sgs.CreateSkillCard{
+    name = "wanwei27Card",
     target_fixed = true,
     will_throw = false,
     handling_method = sgs.Card_MethodNone,
 
     on_use = function(self, room, source, targets)
-        local target = source:getTag("wanweiQunlang_target"):toPlayer()
+        local target = source:getTag("wanwei27_target"):toPlayer()
         if not (target and target:isAlive()) then return end
 
         local n = self:getSubcards():length()
         if n <= 0 then return end
 
-        local reason = sgs.CardMoveReason(sgs.CardMoveReason_S_REASON_GIVE, source:objectName(), target:objectName(), "wanweiQunlang", "")
+        local reason = sgs.CardMoveReason(sgs.CardMoveReason_S_REASON_GIVE, source:objectName(), target:objectName(), "wanwei27", "")
         room:moveCardTo(self, target, sgs.Player_PlaceHand, reason)
-        room:setPlayerFlag(source, "wanweiQunlang_used")
-        room:addPlayerMark(source, "wanweiQunlang_draw_" .. target:objectName(), n)
+        room:setPlayerFlag(source, "wanwei27_used")
+        room:addPlayerMark(source, "wanwei27_draw_" .. target:objectName(), n)
     end
 }
 
-wanweiQunlangVS = sgs.CreateViewAsSkill{
-    name = "wanweiQunlang",
-    response_pattern = "@@wanweiQunlang",
+wanwei27VS = sgs.CreateViewAsSkill{
+    name = "wanwei27",
+    response_pattern = "@@wanwei27",
 
     view_filter = function(self, selected, to_select)
         return #selected < 3
@@ -100,7 +100,7 @@ wanweiQunlangVS = sgs.CreateViewAsSkill{
     view_as = function(self, cards)
         if #cards == 0 then return nil end
 
-        local skill_card = wanweiQunlangCard:clone()
+        local skill_card = wanwei27Card:clone()
         for _, card in ipairs(cards) do
             skill_card:addSubcard(card:getId())
         end
@@ -110,11 +110,11 @@ wanweiQunlangVS = sgs.CreateViewAsSkill{
     end
 }
 
-wanweiQunlang = sgs.CreateTriggerSkill{
-    name = "wanweiQunlang",
+wanwei27 = sgs.CreateTriggerSkill{
+    name = "wanwei27",
     events = {sgs.Dying, sgs.QuitDying},
     frequency = sgs.Skill_Frequent,
-    view_as_skill = wanweiQunlangVS,
+    view_as_skill = wanwei27VS,
 
     can_trigger = function(self, event, room, player, data)
         local dying = data:toDying()
@@ -122,7 +122,7 @@ wanweiQunlang = sgs.CreateTriggerSkill{
         if event == sgs.Dying then
             if not (player and player:isAlive() and player:hasSkill(self:objectName())) then return "" end
             if player:objectName() == dying.who:objectName() then return "" end
-            if player:hasFlag("wanweiQunlang_used") then return "" end
+            if player:hasFlag("wanwei27_used") then return "" end
             if player:isNude() then return "" end
             if player:willBeFriendWith(dying.who) then
                 return self:objectName(), player:objectName()
@@ -131,7 +131,7 @@ wanweiQunlang = sgs.CreateTriggerSkill{
             local skill_list = {}
             local name_list = {}
             for _, bianfuren in sgs.qlist(room:findPlayersBySkillName(self:objectName())) do
-                if bianfuren and bianfuren:isAlive() and bianfuren:getMark("wanweiQunlang_draw_" .. dying.who:objectName()) > 0 then
+                if bianfuren and bianfuren:isAlive() and bianfuren:getMark("wanwei27_draw_" .. dying.who:objectName()) > 0 then
                     table.insert(skill_list, self:objectName())
                     table.insert(name_list, bianfuren:objectName())
                 end
@@ -149,10 +149,10 @@ wanweiQunlang = sgs.CreateTriggerSkill{
         if event == sgs.Dying then
             local target_data = sgs.QVariant()
             target_data:setValue(dying.who)
-            ask_who:setTag("wanweiQunlang_target", target_data)
-            local prompt = "@wanweiQunlang:" .. dying.who:objectName()
-            local invoked = room:askForUseCard(ask_who, "@@wanweiQunlang", prompt) ~= nil
-            ask_who:removeTag("wanweiQunlang_target")
+            ask_who:setTag("wanwei27_target", target_data)
+            local prompt = "@wanwei27:" .. dying.who:objectName()
+            local invoked = room:askForUseCard(ask_who, "@@wanwei27", prompt) ~= nil
+            ask_who:removeTag("wanwei27_target")
             if invoked then
                 room:doAnimate(1, ask_who:objectName(), dying.who:objectName())
                 room:broadcastSkillInvoke(self:objectName(), ask_who)
@@ -168,7 +168,7 @@ wanweiQunlang = sgs.CreateTriggerSkill{
     on_effect = function(self, event, room, player, data, ask_who)
         if event == sgs.QuitDying then
             local dying = data:toDying()
-            local mark_name = "wanweiQunlang_draw_" .. dying.who:objectName()
+            local mark_name = "wanwei27_draw_" .. dying.who:objectName()
             local n = ask_who:getMark(mark_name)
             room:setPlayerMark(ask_who, mark_name, 0)
             if n > 0 and ask_who:isAlive() then
@@ -178,28 +178,33 @@ wanweiQunlang = sgs.CreateTriggerSkill{
         return false
     end
 }
---[[
-yuejianQunlang = sgs.CreateMaxCardsSkill{
-    name = "yuejianQunlang",
-    frequency = sgs.Skill_Compulsory,
+yuejian27 = sgs.CreateMaxCardsSkill{
+    name = "yuejian27",
 
     extra_func = function(self, target)
-        local room = target:getRoom()
-        for _, bianfuren in sgs.qlist(room:findPlayersBySkillName(self:objectName())) do
-            if bianfuren and bianfuren:isAlive() and bianfuren:hasShownSkill(self:objectName()) and bianfuren:isFriendWith(target) then
-                return target:getLostHp()
+        if not target or not target:isAlive() then return 0 end
+        local lost_hp = target:getLostHp()
+        if lost_hp <= 0 then return 0 end
+
+        local name = self:objectName()
+        if target:hasSkill(name) and target:hasShownSkill(name) then
+            return lost_hp
+        end
+        -- 手牌上限在客户端和服务端都会计算，这里只用 Player 接口。
+        for _, owner in sgs.qlist(target:getAliveSiblings()) do
+            if owner:hasSkill(name) and owner:hasShownSkill(name) and owner:isFriendWith(target) then
+                return lost_hp
             end
         end
         return 0
     end
 }
-]]
-bianfuren_qunlang:addSkill(wanweiQunlang)
---bianfuren_qunlang:addSkill(yuejianQunlang)
+bianfuren:addSkill(wanwei27)
+bianfuren:addSkill(yuejian27)
 
 ganfuren_qunlang = sgs.General(extension, "ganfuren_qunlang", "shu", 3, false)
 
-local function shenzhiQunlangChoices(target)
+local function shenzhi27Choices(target)
     local choices = {}
     if target:getHandcardNum() == 1 then
         table.insert(choices, "hand")
@@ -213,8 +218,8 @@ local function shenzhiQunlangChoices(target)
     return choices
 end
 
-shenzhiQunlang = sgs.CreateTriggerSkill{
-    name = "shenzhiQunlang",
+shenzhi27 = sgs.CreateTriggerSkill{
+    name = "shenzhi27",
     events = {sgs.EventPhaseStart},
     frequency = sgs.Skill_Frequent,
 
@@ -222,7 +227,7 @@ shenzhiQunlang = sgs.CreateTriggerSkill{
         if not (player and player:isAlive() and player:hasSkill(self:objectName()) and player:getPhase() == sgs.Player_Start) then return "" end
 
         for _, target in sgs.qlist(room:getAlivePlayers()) do
-            if #shenzhiQunlangChoices(target) > 0 then
+            if #shenzhi27Choices(target) > 0 then
                 return self:objectName()
             end
         end
@@ -232,21 +237,21 @@ shenzhiQunlang = sgs.CreateTriggerSkill{
     on_cost = function(self, event, room, player, data)
         local targets = sgs.SPlayerList()
         for _, target in sgs.qlist(room:getAlivePlayers()) do
-            if #shenzhiQunlangChoices(target) > 0 then
+            if #shenzhi27Choices(target) > 0 then
                 targets:append(target)
             end
         end
 
         if targets:isEmpty() then return false end
 
-        local target = room:askForPlayerChosen(player, targets, self:objectName(), "@shenzhiQunlang", true, true)
+        local target = room:askForPlayerChosen(player, targets, self:objectName(), "@shenzhi27", true, true)
         if target then
-            local choices = shenzhiQunlangChoices(target)
+            local choices = shenzhi27Choices(target)
             local area = room:askForChoice(player, self:objectName(), table.concat(choices, "+"), data)
             local target_data = sgs.QVariant()
             target_data:setValue(target)
-            player:setTag("shenzhiQunlang_target", target_data)
-            player:setTag("shenzhiQunlang_area", sgs.QVariant(area))
+            player:setTag("shenzhi27_target", target_data)
+            player:setTag("shenzhi27_area", sgs.QVariant(area))
             room:doAnimate(1, player:objectName(), target:objectName())
             room:broadcastSkillInvoke(self:objectName(), player)
             return true
@@ -255,10 +260,10 @@ shenzhiQunlang = sgs.CreateTriggerSkill{
     end,
 
     on_effect = function(self, event, room, player, data)
-        local target = player:getTag("shenzhiQunlang_target"):toPlayer()
-        local area = player:getTag("shenzhiQunlang_area"):toString()
-        player:removeTag("shenzhiQunlang_target")
-        player:removeTag("shenzhiQunlang_area")
+        local target = player:getTag("shenzhi27_target"):toPlayer()
+        local area = player:getTag("shenzhi27_area"):toString()
+        player:removeTag("shenzhi27_target")
+        player:removeTag("shenzhi27_area")
 
         if not (target and target:isAlive()) then return false end
 
@@ -285,8 +290,8 @@ shenzhiQunlang = sgs.CreateTriggerSkill{
     end
 }
 
-shushenQunlang = sgs.CreateTriggerSkill{
-    name = "shushenQunlang",
+shushen27 = sgs.CreateTriggerSkill{
+    name = "shushen27",
     events = {sgs.HpRecover, sgs.CardsMoveOneTime},
     frequency = sgs.Skill_Frequent,
 
@@ -295,11 +300,11 @@ shushenQunlang = sgs.CreateTriggerSkill{
 
         if event == sgs.HpRecover then
             local recover = data:toRecover()
-            if recover and recover.recover > 0 and not player:hasFlag("shushenQunlangRecover") and not room:getOtherPlayers(player):isEmpty() then
+            if recover and recover.recover > 0 and not player:hasFlag("shushen27Recover") and not room:getOtherPlayers(player):isEmpty() then
                 return self:objectName()
             end
         elseif event == sgs.CardsMoveOneTime then
-            if player:hasFlag("shushenQunlangObtain") then return "" end
+            if player:hasFlag("shushen27Obtain") then return "" end
             local has_wounded_other = false
             for _, p in sgs.qlist(room:getOtherPlayers(player)) do
                 if p:isWounded() then
@@ -322,9 +327,9 @@ shushenQunlang = sgs.CreateTriggerSkill{
     end,
 
     on_cost = function(self, event, room, player, data)
-        local prompt = "@shushenQunlang-draw"
+        local prompt = "@shushen27-draw"
         if event == sgs.CardsMoveOneTime then
-            prompt = "@shushenQunlang-recover"
+            prompt = "@shushen27-recover"
         end
 
         local targets = sgs.SPlayerList()
@@ -343,7 +348,7 @@ shushenQunlang = sgs.CreateTriggerSkill{
         if target then
             local target_data = sgs.QVariant()
             target_data:setValue(target)
-            player:setTag("shushenQunlang_target", target_data)
+            player:setTag("shushen27_target", target_data)
             room:doAnimate(1, player:objectName(), target:objectName())
             room:broadcastSkillInvoke(self:objectName(), player)
             return true
@@ -352,15 +357,15 @@ shushenQunlang = sgs.CreateTriggerSkill{
     end,
 
     on_effect = function(self, event, room, player, data)
-        local target = player:getTag("shushenQunlang_target"):toPlayer()
-        player:removeTag("shushenQunlang_target")
+        local target = player:getTag("shushen27_target"):toPlayer()
+        player:removeTag("shushen27_target")
         if not (target and target:isAlive()) then return false end
 
         if event == sgs.HpRecover then
-            room:setPlayerFlag(player, "shushenQunlangRecover")
+            room:setPlayerFlag(player, "shushen27Recover")
             target:drawCards(2, self:objectName())
         elseif event == sgs.CardsMoveOneTime then
-            room:setPlayerFlag(player, "shushenQunlangObtain")
+            room:setPlayerFlag(player, "shushen27Obtain")
             if target:isWounded() then
                 local recover = sgs.RecoverStruct()
                 recover.who = player
@@ -372,8 +377,8 @@ shushenQunlang = sgs.CreateTriggerSkill{
     end
 }
 
-ganfuren_qunlang:addSkill(shenzhiQunlang)
-ganfuren_qunlang:addSkill(shushenQunlang)
+ganfuren_qunlang:addSkill(shenzhi27)
+ganfuren_qunlang:addSkill(shushen27)
 
 
 simawei = sgs.General(extension, "simawei", "jin", 4)
@@ -1118,30 +1123,30 @@ simajiong:addSkill(dufu)
 sgs.LoadTranslationTable{
     ["qunlanghuanding"] = "群狼环鼎",
 
-    ["yuejin_qunlang"] = "乐进",
-    ["#yuejin_qunlang"] = "奋强突固",
-    ["xiaoguoQunlang"] = "骁果",
-    [":xiaoguoQunlang"] = "其他角色的结束阶段开始时，你可以弃置一张手牌，对其造成1点伤害，然后其可以弃置一张装备区里的牌并回复1点体力。",
-    ["@xiaoguoQunlang"] = "你可以弃置一张手牌，对 %src 造成1点伤害",
-    ["@xiaoguoQunlang-discard"] = "你可以弃置一张装备区里的牌并回复1点体力",
+    ["yuejin"] = "乐进",
+    ["#yuejin"] = "奋强突固",
+    ["xiaoguo27"] = "骁果",
+    [":xiaoguo27"] = "其他角色的结束阶段开始时，你可以弃置一张手牌，对其造成1点伤害，然后其可以弃置一张装备区里的牌并回复1点体力。",
+    ["@xiaoguo27"] = "你可以弃置一张手牌，对 %src 造成1点伤害",
+    ["@xiaoguo27-discard"] = "你可以弃置一张装备区里的牌并回复1点体力",
 
-    ["bianfuren_qunlang"] = "卞夫人",
-    ["#bianfuren_qunlang"] = "武宣皇后",
-    ["wanweiQunlang"] = "挽危",
-    [":wanweiQunlang"] = "每回合限一次。与你势力相同的其他角色进入濒死状态时，你可以交给其至多3张牌。当其脱离濒死时，你摸等量的牌。",
-    ["yuejianQunlang"] = "约俭",
-    [":yuejianQunlang"] = "锁定技。与你势力相同的角色手牌上限+X（X为其已损失的体力值）。",
-    ["@wanweiQunlang"] = "你可以交给 %src 至多3张牌",
+    ["bianfuren"] = "卞夫人",
+    ["#bianfuren"] = "武宣皇后",
+    ["wanwei27"] = "挽危",
+    [":wanwei27"] = "每回合限一次。与你势力相同的其他角色进入濒死状态时，你可以交给其至多3张牌。当其脱离濒死时，你摸等量的牌。",
+    ["yuejian27"] = "约俭",
+    [":yuejian27"] = "锁定技。与你势力相同的角色手牌上限+X（X为其已损失的体力值）。",
+    ["@wanwei27"] = "你可以交给 %src 至多3张牌",
 
     ["ganfuren_qunlang"] = "甘夫人",
     ["#ganfuren_qunlang"] = "昭烈皇思夫人",
-    ["shenzhiQunlang"] = "神智",
-    [":shenzhiQunlang"] = "准备阶段，你可以弃置一名角色一个区域内的最后一张牌，然后其回复1点体力。",
-    ["shushenQunlang"] = "淑慎",
-    [":shushenQunlang"] = "每回合各限一次。当你恢复体力时，你可以令一名其他角色摸2张牌；当你获得至少两张牌时，你可以令一名其他角色回复1点体力。",
-    ["@shenzhiQunlang"] = "你可以发动“神智”，选择一名角色",
-    ["@shushenQunlang-draw"] = "你可以令一名其他角色摸2张牌",
-    ["@shushenQunlang-recover"] = "你可以令一名其他角色回复1点体力",
+    ["shenzhi27"] = "神智",
+    [":shenzhi27"] = "准备阶段，你可以弃置一名角色一个区域内的最后一张牌，然后其回复1点体力。",
+    ["shushen27"] = "淑慎",
+    [":shushen27"] = "每回合各限一次。当你恢复体力时，你可以令一名其他角色摸2张牌；当你获得至少两张牌时，你可以令一名其他角色回复1点体力。",
+    ["@shenzhi27"] = "你可以发动“神智”，选择一名角色",
+    ["@shushen27-draw"] = "你可以令一名其他角色摸2张牌",
+    ["@shushen27-recover"] = "你可以令一名其他角色回复1点体力",
     ["hand"] = "手牌区",
     ["equip"] = "装备区",
     ["judge"] = "判定区",
