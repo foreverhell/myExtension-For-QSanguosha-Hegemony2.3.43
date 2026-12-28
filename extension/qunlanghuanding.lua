@@ -12,13 +12,13 @@ xiaoguo27 = sgs.CreateTriggerSkill{
 
         local skill_list = {}
         local name_list = {}
-        for _, yuejin in sgs.qlist(room:findPlayersBySkillName(self:objectName())) do
-            if yuejin and yuejin:isAlive()
-                and yuejin:objectName() ~= player:objectName()
-                and not yuejin:isKongcheng()
-                and not table.contains(name_list, yuejin:objectName()) then
+        for _, owner in sgs.qlist(room:findPlayersBySkillName(self:objectName())) do
+            if owner and owner:isAlive()
+                and owner:objectName() ~= player:objectName()
+                and not owner:isKongcheng()
+                and not table.contains(name_list, owner:objectName()) then
                 table.insert(skill_list, self:objectName())
-                table.insert(name_list, yuejin:objectName())
+                table.insert(name_list, owner:objectName())
             end
         end
 
@@ -130,10 +130,10 @@ wanwei27 = sgs.CreateTriggerSkill{
         elseif event == sgs.QuitDying then
             local skill_list = {}
             local name_list = {}
-            for _, bianfuren in sgs.qlist(room:findPlayersBySkillName(self:objectName())) do
-                if bianfuren and bianfuren:isAlive() and bianfuren:getMark("wanwei27_draw_" .. dying.who:objectName()) > 0 then
+            for _, owner in sgs.qlist(room:findPlayersBySkillName(self:objectName())) do
+                if owner and owner:isAlive() and owner:getMark("wanwei27_draw_" .. dying.who:objectName()) > 0 then
                     table.insert(skill_list, self:objectName())
-                    table.insert(name_list, bianfuren:objectName())
+                    table.insert(name_list, owner:objectName())
                 end
             end
             if #skill_list > 0 then
