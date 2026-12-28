@@ -1598,12 +1598,6 @@ sgs.LoadTranslationTable{
 
 caohong = sgs.General(extension, "caohong", "wei", 4)
 
-local function huyuan27Target(source, target, current)
-    return target:isAlive() and target:objectName() ~= source:objectName()
-        and (not current or target:objectName() ~= current:objectName())
-        and not source:isFriendWith(target)
-end
-
 huyuan27_prohibit = sgs.CreateProhibitSkill{
     name = "#huyuan27-prohibit",
     is_prohibited = function(self, from, to, card)
@@ -1644,13 +1638,8 @@ huyuan27 = sgs.CreateTriggerSkill{
         local skills, owners = {}, {}
         for _, owner in sgs.qlist(room:findPlayersBySkillName(self:objectName())) do
             if owner:isAlive() and not owner:isNude() and owner:isFriendWith(player) then
-                for _, target in sgs.qlist(room:getOtherPlayers(owner)) do
-                    if huyuan27Target(owner, target, room:getCurrent()) then
-                        table.insert(skills, self:objectName())
-                        table.insert(owners, owner:objectName())
-                        break
-                    end
-                end
+                table.insert(skills, self:objectName())
+                table.insert(owners, owner:objectName())
             end
         end
         return table.concat(skills, "|"), table.concat(owners, "|")
@@ -1753,6 +1742,158 @@ sgs.LoadTranslationTable{
     [":kangkai27"] = "当一名角色成为【杀】的目标后，若你与其距离1以内，你可以摸一张牌，然后交给其一张牌并展示之，若此牌为装备牌，其可以使用之。",
     ["@kangkai27-give"] = "慷慨：选择一张牌交给 %src 并展示之",
     ["kangkai27_equip"] = "慷慨：你可以使用刚展示的装备牌",
+}
+
+
+bianfuren = sgs.General(extension, "bianfuren", "wei", 3, false)
+
+wanwei27Card = sgs.CreateSkillCard{
+    name = "wanwei27Card",
+    target_fixed = true,
+    will_throw = false,
+    handling_method = sgs.Card_MethodNone,
+
+    on_use = function(self, room, source, targets)
+        local target = source:getTag("wanwei27_target"):toPlayer()
+        if not (target and target:isAlive()) then return end
+
+        local n = self:getSubcards():length()
+        if n <= 0 then return end
+
+        local reason = sgs.CardMoveReason(sgs.CardMoveReason_S_REASON_GIVE, source:objectName(), target:objectName(), "wanwei27", "")
+        room:moveCardTo(self, target, sgs.Player_PlaceHand, reason)
+        room:setPlayerFlag(source, "wanwei27_used")
+        room:addPlayerMark(source, "wanwei27_draw_" .. target:objectName(), n)
+    end
+}
+
+wanwei27VS = sgs.CreateViewAsSkill{
+    name = "wanwei27",
+    response_pattern = "@@wanwei27",
+
+    view_filter = function(self, selected, to_select)
+        return #selected < 3
+    end,
+
+    view_as = function(self, cards)
+        if #cards == 0 then return nil end
+
+        local skill_card = wanwei27Card:clone()
+        for _, card in ipairs(cards) do
+            skill_card:addSubcard(card:getId())
+        end
+        skill_card:setSkillName(self:objectName())
+        skill_card:setShowSkill(self:objectName())
+        return skill_card
+    end,
+    enabled_at_play = function(self, player)
+        return false
+    end,
+    enabled_at_response = function(self, player, pattern)
+        return pattern == "@@wanwei27"
+    end,
+}
+
+wanwei27 = sgs.CreateTriggerSkill{
+    name = "wanwei27",
+    events = {sgs.Dying, sgs.QuitDying},
+    frequency = sgs.Skill_Frequent,
+    view_as_skill = wanwei27VS,
+
+    can_trigger = function(self, event, room, player, data)
+        local dying = data:toDying()
+
+        if event == sgs.Dying then
+            if not (player and player:isAlive() and player:hasSkill(self:objectName())) then return "" end
+            if player:objectName() == dying.who:objectName() then return "" end
+            if player:hasFlag("wanwei27_used") then return "" end
+            if player:isNude() then return "" end
+            if player:willBeFriendWith(dying.who) then
+                return self:objectName(), player:objectName()
+            end
+        elseif event == sgs.QuitDying then
+            local skill_list = {}
+            local name_list = {}
+            for _, owner in sgs.qlist(room:findPlayersBySkillName(self:objectName())) do
+                if owner and owner:isAlive() and owner:getMark("wanwei27_draw_" .. dying.who:objectName()) > 0 then
+                    table.insert(skill_list, self:objectName())
+                    table.insert(name_list, owner:objectName())
+                end
+            end
+            if #skill_list > 0 then
+                return table.concat(skill_list, "|"), table.concat(name_list, "|")
+            end
+        end
+
+        return ""
+    end,
+
+    on_cost = function(self, event, room, player, data, ask_who)
+        local dying = data:toDying()
+        if event == sgs.Dying then
+            local target_data = sgs.QVariant()
+            target_data:setValue(dying.who)
+            ask_who:setTag("wanwei27_target", target_data)
+            local prompt = "@wanwei27:" .. dying.who:objectName()
+            local invoked = room:askForUseCard(ask_who, "@@wanwei27", prompt) ~= nil
+            ask_who:removeTag("wanwei27_target")
+            if invoked then
+                room:doAnimate(1, ask_who:objectName(), dying.who:objectName())
+                room:broadcastSkillInvoke(self:objectName(), ask_who)
+                return true
+            end
+            return false
+        elseif event == sgs.QuitDying then
+            return true
+        end
+        return false
+    end,
+
+    on_effect = function(self, event, room, player, data, ask_who)
+        if event == sgs.QuitDying then
+            local dying = data:toDying()
+            local mark_name = "wanwei27_draw_" .. dying.who:objectName()
+            local n = ask_who:getMark(mark_name)
+            room:setPlayerMark(ask_who, mark_name, 0)
+            if n > 0 and ask_who:isAlive() then
+                ask_who:drawCards(n, self:objectName())
+            end
+        end
+        return false
+    end
+}
+yuejian27 = sgs.CreateMaxCardsSkill{
+    name = "yuejian27",
+
+    extra_func = function(self, target)
+        if not target or not target:isAlive() then return 0 end
+        local lost_hp = target:getLostHp()
+        if lost_hp <= 0 then return 0 end
+
+        local name = self:objectName()
+        if target:hasSkill(name) and target:hasShownSkill(name) then
+            return lost_hp
+        end
+        -- 手牌上限在客户端和服务端都会计算，这里只用 Player 接口。
+        for _, owner in sgs.qlist(target:getAliveSiblings()) do
+            if owner:hasSkill(name) and owner:hasShownSkill(name) and owner:isFriendWith(target) then
+                return lost_hp
+            end
+        end
+        return 0
+    end
+}
+bianfuren:addSkill(wanwei27)
+bianfuren:addSkill(yuejian27)
+
+sgs.LoadTranslationTable{
+    ["bianfuren"] = "卞夫人",
+    ["#bianfuren"] = "武宣皇后",
+    ["wanwei27"] = "挽危",
+    [":wanwei27"] = "每回合限一次。与你势力相同的其他角色进入濒死状态时，你可以交给其至多3张牌。当其脱离濒死时，你摸等量的牌。",
+    ["yuejian27"] = "约俭",
+    [":yuejian27"] = "锁定技。与你势力相同的角色手牌上限+X（X为其已损失的体力值）。",
+    ["@wanwei27"] = "你可以交给 %src 至多3张牌",
 }
 
 yanwangxuezhou = sgs.CreateArmor{
