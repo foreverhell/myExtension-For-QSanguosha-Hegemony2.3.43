@@ -1598,38 +1598,38 @@ sgs.LoadTranslationTable{
 
 caohong = sgs.General(extension, "caohong", "wei", 4)
 
-huyuan27_prohibit = sgs.CreateProhibitSkill{
-    name = "#huyuan27-prohibit",
+huanyuanNew_prohibit = sgs.CreateProhibitSkill{
+    name = "#huanyuanNew-prohibit",
     is_prohibited = function(self, from, to, card)
-        if not (from and to and card and card:getSkillName() == "huyuan27") then return false end
-        local current = from:property("huyuan27_current"):toString()
+        if not (from and to and card and card:getSkillName() == "huanyuanNew") then return false end
+        local current = from:property("huanyuanNew_current"):toString()
         return to:objectName() == from:objectName() or to:objectName() == current
             or from:isFriendWith(to)
     end,
 }
 
-huyuan27VS = sgs.CreateOneCardViewAsSkill{
-    name = "huyuan27",
-    response_pattern = "@@huyuan27",
+huanyuanNewVS = sgs.CreateOneCardViewAsSkill{
+    name = "huanyuanNew",
+    response_pattern = "@@huanyuanNew",--响应模式前缀不能和内置技能重名，@@huyuan27只会找@@huyuan
     filter_pattern = ".|.|.|hand,equipped",
     view_as = function(self, card)
         local trick = sgs.Sanguosha:cloneCard("lure_tiger", card:getSuit(), card:getNumber())
         trick:addSubcard(card)
-        trick:setSkillName("huyuan27")
-        trick:setShowSkill("huyuan27")
+        trick:setSkillName("huanyuanNew")
+        trick:setShowSkill("huanyuanNew")
         return trick
     end,
     enabled_at_play = function(self, player) 
         return false 
     end,
     enabled_at_response = function(self, player, pattern) 
-        return pattern == "@@huyuan27" 
+        return pattern == "@@huanyuanNew" 
     end,
 }
 
-huyuan27 = sgs.CreateTriggerSkill{
-    name = "huyuan27",
-    view_as_skill = huyuan27VS,
+huanyuanNew = sgs.CreateTriggerSkill{
+    name = "huanyuanNew",
+    view_as_skill = huanyuanNewVS,
     events = {sgs.TargetConfirming},
     can_trigger = function(self, event, room, player, data)
         local use = data:toCardUse()
@@ -1646,9 +1646,9 @@ huyuan27 = sgs.CreateTriggerSkill{
     end,
     on_cost = function(self, event, room, player, data, ask_who)
         local current = room:getCurrent()
-        room:setPlayerProperty(ask_who, "huyuan27_current", sgs.QVariant(current and current:objectName() or ""))
-        room:askForUseCard(ask_who, "@@huyuan27", "@huyuan27-use:" .. player:objectName())
-        room:setPlayerProperty(ask_who, "huyuan27_current", sgs.QVariant(""))
+        room:setPlayerProperty(ask_who, "huanyuanNew_current", sgs.QVariant(current and current:objectName() or ""))
+        room:askForUseCard(ask_who, "@@huanyuanNew", "@huanyuanNew-use:" .. player:objectName())
+        room:setPlayerProperty(ask_who, "huanyuanNew_current", sgs.QVariant(""))
         return false
     end,
 }
@@ -1723,18 +1723,18 @@ heyi27_kangkai = sgs.CreateTriggerSkill{
     end,
 }
 
-caohong:addSkill(huyuan27)
-caohong:addSkill(huyuan27_prohibit)
+caohong:addSkill(huanyuanNew)
+caohong:addSkill(huanyuanNew_prohibit)
 caohong:addSkill(heyi27)
 caohong:addSkill(heyi27_kangkai)
-extension:insertRelatedSkills("huyuan27", "#huyuan27-prohibit")
+extension:insertRelatedSkills("huanyuanNew", "#huanyuanNew-prohibit")
 extension:insertRelatedSkills("heyi27", "#heyi27-kangkai")
 
 sgs.LoadTranslationTable{
     ["caohong"] = "曹洪",
-    ["huyuan27"] = "护援",
-    [":huyuan27"] = "与你势力相同的角色成为【杀】的目标时，你可以将一张牌当【调虎离山】对非当前回合的其他势力角色使用。",
-    ["@huyuan27-use"] = "护援：%src 成为【杀】的目标，你可以将一张牌当【调虎离山】使用",
+    ["huanyuanNew"] = "护援",
+    [":huanyuanNew"] = "与你势力相同的角色成为【杀】的目标时，你可以将一张牌当【调虎离山】对非当前回合的其他势力角色使用。",
+    ["@huanyuanNew-use"] = "护援：%src 成为【杀】的目标，你可以将一张牌当【调虎离山】使用",
     ["heyi27"] = "鹤翼",
     [":heyi27"] = "阵法技。与你处于同一队列的角色视为拥有“慷慨”。",
     ["#heyi27-kangkai"] = "慷慨",
@@ -1769,7 +1769,7 @@ wanwei27Card = sgs.CreateSkillCard{
 
 wanwei27VS = sgs.CreateViewAsSkill{
     name = "wanwei27",
-    response_pattern = "@@wanwei27",
+    response_pattern = "@@wanweiGive",--响应模式前缀不能和内置技能重名，@@wanwei27只会找@@wanwei
 
     view_filter = function(self, selected, to_select)
         return #selected < 3
@@ -1790,7 +1790,7 @@ wanwei27VS = sgs.CreateViewAsSkill{
         return false
     end,
     enabled_at_response = function(self, player, pattern)
-        return pattern == "@@wanwei27"
+        return pattern == "@@wanweiGive"
     end,
 }
 
@@ -1835,7 +1835,7 @@ wanwei27 = sgs.CreateTriggerSkill{
             target_data:setValue(dying.who)
             ask_who:setTag("wanwei27_target", target_data)
             local prompt = "@wanwei27:" .. dying.who:objectName()
-            local invoked = room:askForUseCard(ask_who, "@@wanwei27", prompt) ~= nil
+            local invoked = room:askForUseCard(ask_who, "@@wanweiGive", prompt) ~= nil
             ask_who:removeTag("wanwei27_target")
             if invoked then
                 room:doAnimate(1, ask_who:objectName(), dying.who:objectName())
