@@ -825,7 +825,7 @@ qiuan27 = sgs.CreateTriggerSkill{
 
 liangfan27VS = sgs.CreateOneCardViewAsSkill{
     name = "liangfan27",
-    response_pattern = "@@liangfan27",
+    response_pattern = "@@liangfan27",--内置技能liangfan也有相应的响应模式，所以没有出错
     expand_pile = "letter27",
     view_filter = function(self, card)
         return sgs.Self:getPile("letter27"):contains(card:getEffectiveId())
@@ -1314,7 +1314,7 @@ tongling27Card = sgs.CreateSkillCard{
 
 tongling27VS = sgs.CreateOneCardViewAsSkill{
     name = "tongling27",
-    response_pattern = "@@tongling27",
+    response_pattern = "@@tonglingSlash",--响应模式前缀不能和内置技能重名，@@tongling27只会找@@tongling
     expand_pile = "tongling27_slashes",
     view_filter = function(self, card)
         if not card:isKindOf("Slash")
@@ -1334,7 +1334,7 @@ tongling27VS = sgs.CreateOneCardViewAsSkill{
         return false
     end,
     enabled_at_response = function(self, player, pattern)
-        return pattern == "@@tongling27"
+        return pattern == "@@tonglingSlash"
     end,
 }
 
@@ -1387,7 +1387,7 @@ tongling27 = sgs.CreateTriggerSkill{
             end
             if not playable then break end
             room:setPlayerFlag(player, "slashDisableExtraTarget")
-            local used = room:askForUseCard(player, "@@tongling27",
+            local used = room:askForUseCard(player, "@@tonglingSlash",
                 "@tongling27-use:" .. victim:objectName(), -1, sgs.Card_MethodUse, false)
             room:setPlayerFlag(player, "-slashDisableExtraTarget")
             if not used or player:getPile("tongling27_slashes"):length() >= pile:length() then break end
