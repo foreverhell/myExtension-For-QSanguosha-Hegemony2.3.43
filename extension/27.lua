@@ -1797,7 +1797,6 @@ wanwei27VS = sgs.CreateViewAsSkill{
 wanwei27 = sgs.CreateTriggerSkill{
     name = "wanwei27",
     events = {sgs.Dying, sgs.QuitDying},
-    frequency = sgs.Skill_Frequent,
     view_as_skill = wanwei27VS,
 
     can_trigger = function(self, event, room, player, data)
