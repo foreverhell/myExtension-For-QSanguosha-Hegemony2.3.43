@@ -162,7 +162,9 @@ qiuyuan = sgs.CreateTriggerSkill{
         local target = room:askForPlayerChosen(player, targets, self:objectName(), "@qiuyuan-choose", true)  
         player:removeTag("qiuyuanData")
         if target then  
-            player:setTag("qiuyuan_target", sgs.QVariant(target:objectName()))  
+            player:setTag("qiuyuan_target", sgs.QVariant(target:objectName()))
+            room:broadcastSkillInvoke(self:objectName(), player)
+            room:doAnimate(1, player:objectName(), target:objectName())
             return true  
         end  
         return false  
@@ -421,7 +423,8 @@ zhengfeng = sgs.CreateTriggerSkill{
     end,
 
     on_cost = function(self, event, room, player, data, ask_who)
-        if room:askForUseCard(ask_who, "slash", "你可以使用一张杀", -1, sgs.Card_MethodUse, false) then
+        if room:askForUseCard(ask_who, "slash", "征锋：你可以使用一张【杀】", -1, sgs.Card_MethodUse, false) then
+            room:broadcastSkillInvoke(self:objectName(), player)
             return true
         end
         return false
@@ -527,10 +530,10 @@ sgs.LoadTranslationTable{
     [":muyang"] = "副将技，此武将牌上单独的阴阳鱼个数-1，回合结束时，你可以亮出牌堆顶两张牌，获得其中的红色牌和【杀】。",
     ["$zhengfeng1"] = "索全凭丞相差遣，万死不辞！",
     ["$zhengfeng2"] = "末将愿承父志，随丞相出征！",
-    ["$lvjin1"] = "花落断情伤，心碎斩痴妄。",
-    ["$lvjin2"] = "流水不言恨，落英难解愁。",
-    ["$muyang1"] = "花落断情伤，心碎斩痴妄。",
-    ["$muyang2"] = "流水不言恨，落英难解愁。",
+    ["$lvjin1"] = "得丞相之命，平南蛮之乱。",
+    ["$lvjin2"] = "随丞相来征，必当为国建功。",
+    ["$muyang1"] = "南征之役，愿效死力。",
+    ["$muyang2"] = "南征之险恶，我已有所准备。",
     ["~guansuo_xianxia"] = "只恨天下未平，空留遗志。",
 }
 
