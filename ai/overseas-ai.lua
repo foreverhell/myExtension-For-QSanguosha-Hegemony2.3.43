@@ -1259,7 +1259,8 @@ end
 
 sgs.ai_skill_invoke.jiansu = true
 
-sgs.ai_skill_use["@@jiansu"] = function(self, prompt, method)
+--无效，只能在C++端改
+--[[sgs.ai_skill_use["@@jiansu"] = function(self, prompt, method)
     local money_cards = {}
     local str_ids = self.player:property("jiansu_record"):toString():split("+")
     for _, str_id in ipairs(str_ids) do
@@ -1298,7 +1299,7 @@ sgs.ai_skill_use["@@jiansu"] = function(self, prompt, method)
         end
     end
     return "."
-end
+end]]
 
 --马良
 local mumeng_skill = {}
@@ -1641,7 +1642,7 @@ sgs.ai_skill_use["@@shangshigive"] = function(self, prompt)
 	self:sortByUseValue(cards)
 	local actionList = sgs.SPlayerList()
 	local cardToGive = {}
-	actionList = self.room:getAlivePlayers()
+	actionList = self.room:getOtherPlayers(self.player)
 	self.room:sortByActionOrder(actionList)
 	for _, p in sgs.qlist(actionList) do
 		if self.player:isFriendWith(p) then
