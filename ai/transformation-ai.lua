@@ -1172,7 +1172,8 @@ sgs.ai_skill_invoke.jihun = true]]
 sgs.ai_skill_invoke.jili = function(self, data)
 	--if not self:willShowForAttack() and not self:willShowForDefence() then return false end
 	local yuanshu = sgs.findPlayerByShownSkillName("weidi")
-	if yuanshu and self:isEnemy(yuanshu) and yuanshu:getPhase() == sgs.Player_Play then return false end
+	if yuanshu and self:isEnemy(yuanshu) and yuanshu:getPhase() == sgs.Player_Play and not 
+	yuanshu:hasUsed("WeidiCard") then return false end
 	return true
 end
 
@@ -2128,6 +2129,7 @@ sgs.ai_skill_choice.flamemap = function(self, choices)
 			and not (self.player:hasSkill("keji") or self.player:getMaxCards() > 3))--需要手牌上限
 		or self.player:hasSkills("yingzi_zhouyu|yingzi_sunce")--已有英姿，不适合好施
 		or self.player:hasTreasure("JadeSeal")--已有玉玺，不适合好施
+		or self.player:hasTreasure("xuesezhixi")--已有血色之玺，不适合好施
 		or congcha_draw then--聪察摸牌，不适合好施
 			return "yingzi_flamemap"
 		end
