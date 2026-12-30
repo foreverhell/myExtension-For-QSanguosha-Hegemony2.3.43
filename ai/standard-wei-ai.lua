@@ -160,8 +160,8 @@ sgs.ai_skill_cardask["@guicai-card"] = function(self, data)
 	for _, id in sgs.qlist(self.player:getHandPile()) do
 		table.insert(cards, 1, sgs.Sanguosha:getCard(id))
 	end
-	if self.player:hasSkill("luoshen") and (self.player:hasTreasure("JadeSeal") or self.player:hasTreasure("provinceSeal")) and 
-	judge.reason ~= "lightning" then
+	if self.player:hasSkill("luoshen") and (self.player:hasTreasure("JadeSeal") or self.player:hasTreasure("provinceSeal") or
+	self.player:hasTreasure("xuesezhixi")) and judge.reason ~= "lightning" then
 		table.removeOne(cards,sgs.Sanguosha:getCard(self.player:getTreasure():getEffectiveId()))--洛神去掉玉玺和州郡领兵印
 	end
 
@@ -2030,7 +2030,7 @@ sgs.ai_skill_discard["fangzhu_discard"] = function(self, discard_num, min_num, o
 					if (self:getKnownNum(friend) == friend:getHandcardNum() and getCardsNum("Peach", friend, self.player) == 0)
 						or (self:playerGetRound(friend) < self:playerGetRound(self.player)) then
 					elseif sgs.card_lack[friend:objectName()]["Peach"] == 1 then
-					elseif not self:ableToSave(friend, dying) then
+					elseif not self:ableToSave(friend, self.player) then
 					elseif friend:getHandcardNum() > 0 or getCardsNum("Peach", friend, self.player) > 0 then
 						possible_friend = possible_friend + 1
 						possible_peach = possible_peach + getCardsNum("Peach", friend, self.player)
