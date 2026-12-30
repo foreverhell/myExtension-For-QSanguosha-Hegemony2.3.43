@@ -417,7 +417,7 @@ sgs.ai_skill_invoke.jieyicheng = function(self, data)
 		return false
 	end]]
 	local yuanshu = sgs.findPlayerByShownSkillName("weidi")
-	if yuanshu and self:isEnemy(yuanshu) and yuanshu:getPhase() == sgs.Player_Play then return false end
+	if yuanshu and self:isEnemy(yuanshu) and yuanshu:getPhase() == sgs.Player_Play and not yuanshu:hasUsed("WeidiCard") then return false end
 	return true
 end
 
@@ -896,9 +896,8 @@ sgs.ai_skill_invoke.DragonPhoenix = function(self, data)
 	if self:doNotDiscard(target, "he", true, 1, "DragonPhoenix") then
 		return (self:isFriend(target) or target:getHp() <= 0)
 	else
-		return self:isEnemy(target)
+		return not self.player:isFriendWith(target)
 	end
-	return not self.player:isFriendWith(target)
 end
 
 sgs.ai_skill_discard.DragonPhoenix = function(self, discard_num, min_num, optional, include_equip)
