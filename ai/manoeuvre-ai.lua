@@ -23,7 +23,7 @@
 sgs.ai_skill_invoke.wanggui = function(self, data)
   if self.player:hasShownAllGenerals() then
     local yuanshu = sgs.findPlayerByShownSkillName("weidi")
-    if yuanshu and self:isEnemy(yuanshu) and yuanshu:getPhase() <= sgs.Player_Play and not yuanshu:hasUsed("#WeidiCardrd") then 
+    if yuanshu and self:isEnemy(yuanshu) and yuanshu:getPhase() <= sgs.Player_Play and not yuanshu:hasUsed("WeidiCard") then 
         return false
     end
   end
@@ -76,7 +76,7 @@ sgs.ai_skill_invoke.xibing = function(self, data)
     end
   end
   local xibing_firstskills = --注意有优先顺序
-              "paiyi|suzhi|shilu|huaiyi|luanji|yigui|paoxiao|kuangcai|diaodu|xuanhuo|"..
+              "paiyi|suzhi|shilu|huaiyi|luanji|yigui|paoxiao|kuangcai|diaodu|xuanhuo|jiediaodu|"..
               "jixi|qice|zaoyun|jinfa|"..
 							"jizhi|tieqi|kuanggu|jili|tongdu|"..
 							"xiaoji|guose|xuanlue|"..
