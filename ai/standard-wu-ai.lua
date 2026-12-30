@@ -18,13 +18,19 @@
   Mogara
 *********************************************************************]]
 --孙权
+--制衡是否已明置：制衡在将上且对应武将牌已明置（ownSkill不看明置，不能用来判明置）
+local function zhihengIsShown(player)
+	return (player:inHeadSkills("zhiheng") and player:hasShownGeneral1())
+		or (player:inDeputySkills("zhiheng") and player:hasShownGeneral2())
+end
+
 local zhiheng_skill = {}
 zhiheng_skill.name = "zhiheng"
 table.insert(sgs.ai_skills, zhiheng_skill)
 zhiheng_skill.getTurnUseCard = function(self)
 	if self.player:hasUsed("ZhihengCard") then return end--限一次(包括夜明珠)
 	--因为夜明珠源码是视为拥有制衡,带着夜明珠可以查到P:hasSkill("zhiheng")为true,AI仍可以调用制衡的getTurnUseCard使用ZhihengCard,所以需要防止
-	if self.player:hasTreasure("LuminousPearl") and not self.player:hasUsed("ZhihengLPCard") and not self.player:ownSkill("zhiheng") then
+	if self.player:hasTreasure("LuminousPearl") and not self.player:hasUsed("ZhihengLPCard") and not zhihengIsShown(self.player) then
 		return sgs.Card_Parse("@ZhihengLPCard=.")--装备夜明珠且没有明置制衡时优先使用夜明珠(使用夜明珠后仍然可以再亮将使用制衡)
 	elseif self.player:ownSkill("zhiheng") and not self.player:hasUsed("ZhihengCard") and (self:willShowForAttack() or self:willShowForDefence()) then
 		return sgs.Card_Parse("@ZhihengCard=.&zhiheng")
@@ -42,12 +48,10 @@ sgs.ai_skill_use_func.ZhihengCard = function(c, use, self)
 	local show = "&zhiheng"
 	local use_LP = false
 	if not self.player:ownSkill("zhiheng") then show = "" end
-	if self.player:hasTreasure("LuminousPearl") and not self.player:hasUsed("ZhihengLPCard") and not self.player:ownSkill("zhiheng") then
+	if self.player:hasTreasure("LuminousPearl") and not self.player:hasUsed("ZhihengLPCard") and not zhihengIsShown(self.player) then
 		use_LP = true
 	end
-	local skill = sgs.Sanguosha:getSkill("zhiheng")
-	if self.player:hasTreasure("LuminousPearl") and ((self.player:getHeadSkillList(true, false, false):contains(skill) and not self.player:hasShownGeneral1())
-		or (self.player:getDeputySkillList(true, false, false):contains(skill) and not self.player:hasShownGeneral2())) then show = "" end
+	if self.player:hasTreasure("LuminousPearl") and not zhihengIsShown(self.player) then show = "" end
 
 	local has_Crossbow = self:getCardsNum("Crossbow") > 0
 	if (has_Crossbow or self:hasCrossbowEffect()) and #self.enemies > 0 and self.player:getCardCount(true) >= 4 then
@@ -68,7 +72,7 @@ sgs.ai_skill_use_func.ZhihengCard = function(c, use, self)
 		end
 		if #unpreferedCards > 0 then
 			if #unpreferedCards > self.player:getMaxHp() then
-				use.card = sgs.Card_Parse("@ZhihengCard=" .. table.concat(unpreferedCards, "+") .. "&zhiheng")
+				use.card = sgs.Card_Parse("@ZhihengCard=" .. table.concat(unpreferedCards, "+") .. show)
 			elseif use_LP then
 				use.card = sgs.Card_Parse("@ZhihengLPCard=" .. table.concat(unpreferedCards, "+") .. "& ")
 			else
@@ -227,7 +231,7 @@ sgs.ai_skill_use_func.ZhihengCard = function(c, use, self)
 	end
 	if #use_cards > 0 then
 		if #unpreferedCards > self.player:getMaxHp() then
-			use.card = sgs.Card_Parse("@ZhihengCard=" .. table.concat(use_cards, "+") .. "&zhiheng")
+			use.card = sgs.Card_Parse("@ZhihengCard=" .. table.concat(use_cards, "+") .. show)
 		elseif use_LP then
 			use.card = sgs.Card_Parse("@ZhihengLPCard=" .. table.concat(use_cards, "+") .. "& ")
 		else
@@ -717,7 +721,7 @@ local cards = sgs.QList2Table(self.player:getHandcards())
             local target = dummy_use.to:first()
             if self:isEnemy(target) and sgs.card_lack[target:objectName()]["Jink"] ~= 1 and target:getMark("yijue") == 0
                 and not target:isKongcheng() and (self:getOverflow() > 0 or target:getHandcardNum() > 2)
-                and not (self.player:hasSkill("liegong") and target:getHp() >= self.player:getHp())
+                and not (self.player:hasSkill("liegong") and target:getHp() >= self.player:getHp()) and not target:hasShownSkill("lirang")
             then
                 if target:hasSkill("qingguo") then
                     for _, card in ipairs(cards) do
@@ -2539,7 +2543,8 @@ sgs.ai_skill_use_func.ZhijianCard = function(zjcard, use, self)
 	local select_equip, target
 	for _, equip in ipairs(equips) do
 		for _, friend in ipairs(self.friends_noself) do--找需要装备的队友
-			if not self:getSameEquip(equip, friend) and friend:hasShownSkills(sgs.need_equip_skill .. "|" .. sgs.lose_equip_skill) then
+			if not self:getSameEquip(equip, friend) and friend:hasShownSkills(sgs.need_equip_skill .. "|" .. sgs.lose_equip_skill) and
+			not equip:isKindOf("siming") then
 				target = friend
 				select_equip = equip
 				break
@@ -2554,6 +2559,20 @@ sgs.ai_skill_use_func.ZhijianCard = function(zjcard, use, self)
 			end
 		end
 		if target then break end
+	end
+
+	for _, equip in ipairs(equips) do
+		if equip:isKindOf("siming") then
+			self:sort(self.enemies, "hp")
+			for _, enemy in pairs(self.enemies) do
+				if not enemy:getTreasure() then
+					target = enemy
+					select_equip = equip
+					break
+				end
+			end
+			if target then break end
+		end
 	end
 
 	if not target then return end
