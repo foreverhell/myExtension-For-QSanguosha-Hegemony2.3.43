@@ -66,6 +66,10 @@ jieyanliangwenchou:addCompanion("yuanshao")
 jiezuoci = sgs.General(testToFix, "zuoci", "qun", 3)
 jiezuoci:addCompanion("yuji")
 
+sgs.LoadTranslationTable{
+	["zuoci"] = "左慈",
+}
+
 local skills = sgs.SkillList()
 
 --[[jieganglie = sgs.CreateTriggerSkill{
@@ -426,7 +430,6 @@ jiediaodu = sgs.CreateTriggerSkill{
 	events = {sgs.EventPhaseStart, sgs.CardUsed},
 	can_trigger = function(self, event, room, player, data)
 		if skillTriggerable(player, self:objectName()) and event == sgs.EventPhaseStart and player:getPhase() == sgs.Player_Play then
-			local targets = sgs.SPlayerList()
 			for _, p in sgs.qlist(room:getAlivePlayers()) do
 				local card_equip = p:getEquips()
 				if player:isFriendWith(p) and card_equip:length() > 0 then
@@ -1136,7 +1139,7 @@ jieyinbing_damaged = sgs.CreateTriggerSkill{
 				i = i + 1
 				cards_len = cards_len - 1
 			end
-		else 
+		else
 			to_throw = room:askForExchange(skill_owner, "jieyinbing_remove", x, x, "@jieyinbing-remove:::" .. tostring(x), 
 			"pileOfYinbing")
 		end
@@ -1737,7 +1740,7 @@ sgs.LoadTranslationTable{
 jiejiezi = sgs.CreateTriggerSkill{
 	name = "jiejiezi",
 	frequency = sgs.Skill_Compulsory,
-	events = {sgs.EventPhaseSkipping, sgs.EventPhaseStart},
+	events = {sgs.EventPhaseSkipping},
 	can_trigger = function(self, event, room, player, data)
 		if player and player:isAlive() and event == sgs.EventPhaseSkipping then
 			local change = data:toPhaseChange()
@@ -1746,27 +1749,13 @@ jiejiezi = sgs.CreateTriggerSkill{
 			local name_list = {}
 			if skill_owners:isEmpty() then return false end
             for _, skill_owner in sgs.qlist(skill_owners) do
-				if skill_owner:getMark("jiejiezi_draw") < 2 and change.to == sgs.Player_Draw and skill_owner ~= player and
+				if skill_owner:getMark("jiejiezi_draw-round") < 2 and change.to == sgs.Player_Draw and skill_owner ~= player and
 				skillTriggerable(skill_owner, self:objectName()) then
 					table.insert(skill_list, self:objectName())
 					table.insert(name_list, skill_owner:objectName())
 				end
 			end
 			return table.concat(skill_list, "|"), table.concat(name_list, "|")
-		elseif player and player:isAlive() and event == sgs.EventPhaseStart then
-			local allPlayer = sgs.SPlayerList()
-			allplayer = room:getAlivePlayers()
-			for _, firstPlayer in sgs.qlist(allplayer) do
-				if player ~= firstPlayer then return false end
-				if not firstPlayer:hasFlag("fangquanInvoked") and firstPlayer:getPhase() == sgs.TurnStart then
-					local skill_owners = room:findPlayersBySkillName("jiejiezi")
-					if skill_owners:isEmpty() then return false end
-					for _, skill_owner in sgs.qlist(skill_owners) do
-						room:setPlayerMark(skill_owner, "jiejiezi_draw", 0)
-					end
-					break
-				end
-			end
 		end
 		return false
 	end,
@@ -1786,7 +1775,7 @@ jiejiezi = sgs.CreateTriggerSkill{
 
 	on_effect = function(self, event, room, player, data, skill_owner)
 		skill_owner:drawCards(1, self:objectName())
-		room:addPlayerMark(skill_owner, "jiejiezi_draw", 1)
+		room:addPlayerMark(skill_owner, "jiejiezi_draw-round", 1)
 		-- 显示获得牌的提示  
 		local msg = sgs.LogMessage()
 		msg.type = "#jiejieziObtain"
@@ -2444,8 +2433,14 @@ sgs.LoadTranslationTable{
 
 jiebuqu = sgs.CreateTriggerSkill{
     name = "jiebuqu",
-    events = {sgs.Dying},
+    events = {sgs.Dying, sgs.EventLoseSkill},
     frequency = sgs.Skill_Compulsory,
+	on_record = function(self, event, room, player, data)
+		if event == sgs.EventLoseSkill and data:toString():split(":")[1] == self:objectName() and player then
+			player:clearOnePrivatePile("scars")
+		end
+	end,
+
     can_trigger = function(self, event, room, player, data)
         if not skillTriggerable(player, self:objectName()) then
             return false
@@ -2559,6 +2554,7 @@ jiefenji = sgs.CreateTriggerSkill{
 
 jiezhoutai:addSkill(jiefenji)
 jiezhoutai:addSkill(jiebuqu)
+
 
 sgs.LoadTranslationTable{
 	["jiezhoutai"] = "周泰",
