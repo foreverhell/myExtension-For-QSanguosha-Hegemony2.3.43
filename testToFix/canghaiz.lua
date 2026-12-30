@@ -33,9 +33,12 @@ jieluxun:addCompanion("sunhuan")
 --群势力
 luajushou = sgs.General(canghaiz, "luajushou", "qun", 3)
 luahuangfusong = sgs.General(canghaiz, "luahuangfusong", "qun")
-luachengong = sgs.General(canghaiz, "luachengong", "qun", 3)
 lualiuyan = sgs.General(canghaiz, "lualiuyan", "qun", 4)
 luacaiyong = sgs.General(canghaiz, "luacaiyong", "qun", 3)
+
+--双势力
+luachengong = sgs.General(canghaiz, "luachengong", "qun", 3)
+luachengong:setSecondKingdom("wei")
 
 local skills = sgs.SkillList()
 
@@ -1456,7 +1459,7 @@ luabingzheng = sgs.CreateTriggerSkill{
             return true  
         end  
           
-        return false  
+        return false
     end,
       
     on_effect = function(self, event, room, player, data)  
@@ -3709,7 +3712,7 @@ sgs.LoadTranslationTable{
     ["luaenyuan"] = "恩怨",
     [":luaenyuan"] = "锁定技，当你获得其他角色至少两张牌时后，你令其摸一张牌；当你受到其他角色造成的伤害后，你令其需交给你" ..
     "一张♥手牌，否则失去1点体力。",
-    ["@luaenyuan-give"] = "恩怨：请交给%dest一张♥手牌，否则你失去1点体力",
+    ["@luaenyuan-give"] = "恩怨：请交给%from一张♥手牌，否则你失去1点体力",
     ["$luadingjun1"] = "虚名虽无实用，可沽万人之心。",
     ["$luadingjun2"] = "效金台碣馆之事，布礼贤仁德之名。",
     ["$luaenyuan1"] = "善因得善果，恶因得恶报。",
