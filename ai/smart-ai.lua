@@ -169,7 +169,7 @@ function SetInitialTables()
 						"xibing|zhente|qiao|shejian|yusui|deshao|yuanyu|mingzhe|jilei|shigong|dingke|shefu|taidan"
 	sgs.usefull_skill = "tiandu|qiaobian|xingshang|xiaoguo|wusheng|guanxing|qicai|jizhi|kuanggu|lianhuan|huoshou|juxiang|shushen|zhiheng|keji|" ..
 						"duoshi|xiaoji|hongyan|haoshi|guzheng|zhijian|shuangxiong|guidao|guicai|xiongyi|mashu|lirang|yizhi|shengxi|" ..
-						"xunxun|wangxi|yingyang|hunshang|biyue|diancai|"
+						"xunxun|wangxi|yingyang|hunshang|biyue|diancai"
 	sgs.attack_skill = "paoxiao|duanliang|quhu|rende|tieqi|liegong|huoji|lieren|qixi|kurou|fanjian|guose|tianyi|dimeng|duanbing|fenxun|wushuang|" ..
 						"lijian|luanji|kuangfu|huoshui|qingcheng|tiaoxin|shangyi|jiang|chuanxin"
 	sgs.drawcard_skill = "yingzi_sunce|yingzi_zhouyu|haoshi|yingzi_flamemap|haoshi_flamemap|shelie|jieyue|congcha|zisui"
@@ -188,7 +188,7 @@ function SetInitialTables()
 	sgs.notActive_cardneed_skill =	"guicai|xiaoguo|kanpo|guidao|beige|jijiu|liuli|tianxiang|zhendu|qianhuan|keshou|fudi|shejian|huanshi"
 	sgs.cardneed_skill =  	sgs.Active_cardneed_skill .. "|" .. sgs.notActive_cardneed_skill
 	sgs.use_lion_skill =	"duanliang|guicai|guidao|lijian|qingcheng|zhiheng|qixi|fenxun|kurou|diaogui|quanji|jinfa|xishe|jiezhengbing|luachenyin|luahuomo"
-	sgs.need_equip_skill = 	"shensu|huyuan|beige|qingcheng|xiaoji|xuanlue|diaodu|biluan|xishe"
+	sgs.need_equip_skill = 	"shensu|huyuan|beige|qingcheng|xiaoji|xuanlue|diaodu|biluan|xishe|jiediaodu"
 	sgs.judge_reason =		"bazhen|EightDiagram|supply_shortage|indulgence|lightning|leiji|beige|tieqi|luoshen|ganglie|tuntian"
 
 	sgs.rule_skill = "transfer|aozhan|companion|halfmaxhp|firstshow|careerman|showhead|showdeputy"
@@ -3606,8 +3606,9 @@ function SmartAI:askForCardChosen(who, flags, reason, method, disable_list)
 		return true
 	end
 
-	if ("snatch|dismantlement"):match(reason) then--给拆和顺用的,防止多次判断,CardUsed阶段移除flag
-		local flag = "AIGlobal_SDCardChosen_" .. reason
+	local base_reason = string.gsub(reason, "_None$", "")
+	if ("snatch|dismantlement"):match(base_reason) then--给拆和顺用的,防止多次判断,CardUsed阶段移除flag
+		local flag = "AIGlobal_SDCardChosen_" .. base_reason
 		local to_choose
 		for _, c in sgs.qlist(who:getCards(flags)) do
 			if c:hasFlag(flag) then
@@ -3817,9 +3818,15 @@ function SmartAI:askForCardChosen(who, flags, reason, method, disable_list)
 		end
 	end
 	local cards = who:getCards(flags)
+	local exclude_enemy_judge = (not self:isFriend(who)) and flags:match("j")
 
 	for _, c in sgs.qlist(who:getCards(flags)) do
-		if not canOperate(c:getEffectiveId()) then cards:removeOne(c) end
+		if not canOperate(c:getEffectiveId()) then
+			cards:removeOne(c)
+		elseif exclude_enemy_judge and (c:isKindOf("Indulgence") or c:isKindOf("SupplyShortage"))
+			and self.room:getCardPlace(c:getEffectiveId()) == sgs.Player_PlaceDelayedTrick then
+			cards:removeOne(c)
+		end
 	end
 	--明置的金money--handcard_visible--sgs.cardIsVisible(card, to, from)
 	if cards:length() > 0 and not reason:match("dummy") then
@@ -6719,7 +6726,7 @@ function SmartAI:useEquipCard(card, use)
 			end
 		end
 	end
-	local lvfan = sgs.findPlayerByShownSkillName("jiediaodu")--有吕范则类似枭姬使用武器是否合适？可能得调整优先度。如何先使用装备区的技能卡
+	local lvfan = sgs.findPlayerByShownSkillName("diaodu")--有吕范则类似枭姬使用武器是否合适？可能得调整优先度。如何先使用装备区的技能卡
 	if lvfan and self.player:isFriendWith(lvfan) then
 		use_lose_equip_effect = true
 	end
