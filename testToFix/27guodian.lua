@@ -1871,7 +1871,36 @@ yuejin27 = sgs.General(extension, "yuejin", "wei", 4, true, false, true)
 
 xiaoguo27 = sgs.CreateTriggerSkill{
     name = "xiaoguo27",
-    events = {sgs.EventPhaseStart},
+    events = {sgs.EventPhaseStart, sgs.EventPhaseChanging, sgs.Death},
+    on_record = function(self, event, room, player, data) --for xiaoguo27_egf
+        if event == sgs.EventPhaseChanging then
+            local change = data:toPhaseChange()
+            if change.to == sgs.Player_Start and player:hasSkill("jianan") then
+                local skill_owners = room:findPlayersBySkillName("xiaoguo27")
+                if not skill_owners:isEmpty() then
+                    for _, p in sgs.qlist(skill_owners) do
+                        if p:isAlive() and p:getMark("xiaoguo27_egfmark") > 0 then
+                            room:detachSkillFromPlayer(p, "xiaoguo27")
+                            room:setPlayerMark(p, "xiaoguo27_egfmark", 0)
+                        end
+                    end
+                end
+            end
+        elseif event == sgs.Death then
+            local death = data:toDeath()
+            if death.who:hasSkill("jianan") then
+                local skill_owners = room:findPlayersBySkillName("xiaoguo27")
+                if not skill_owners:isEmpty() then
+                    for _, p in sgs.qlist(skill_owners) do
+                        if p:isAlive() and p:getMark("xiaoguo27_egfmark") > 0 then
+                            room:detachSkillFromPlayer(p, "xiaoguo27")
+                            room:setPlayerMark(p, "xiaoguo27_egfmark", 0)
+                        end
+                    end
+                end
+            end
+        end
+    end,
 
     can_trigger = function(self, event, room, player, data)
         if not (player and player:isAlive() and player:getPhase() == sgs.Player_Finish) then return "" end
@@ -1928,15 +1957,35 @@ xiaoguo27 = sgs.CreateTriggerSkill{
     end
 }
 
+xiaoguo27_egf = sgs.CreateTriggerSkill{ --变相修改原君曹操中的骁果技能
+	name = "xiaoguo27_egf",
+	events = {sgs.EventPhaseEnd},
+	frequency = sgs.Skill_Frequent,
+	can_trigger = function(self, event, room, player)
+		if skillTriggerable(player, "xiaoguo_egf") and player:getPhase() == sgs.Player_Start then
+			room:detachSkillFromPlayer(player, "xiaoguo_egf")
+			room:detachSkillFromPlayer(player, "xiaoguo_egf", false, false, false)
+            room:acquireSkill(player, "xiaoguo27", true, true)
+            room:setPlayerMark(player, "xiaoguo27_egfmark", 1)
+		end
+		return false
+	end
+}
+
 yuejin27:addSkill(xiaoguo27)
+
+if not sgs.Sanguosha:getSkill("xiaoguo27_egf") then equip27_skills:append(xiaoguo27_egf) end
 
 sgs.LoadTranslationTable{
     ["yuejin27"] = "乐进",
     ["xiaoguo27"] = "骁果",
+    ["xiaoguo27_egf"] = "骁果",
     [":xiaoguo27"] = "其他角色的结束阶段开始时，你可以弃置一张手牌，对其造成1点伤害，然后其可以弃置一张装备区里的牌并回复1点体力。",
+    [":xiaoguo27_egf"] = "其他角色的结束阶段开始时，你可以弃置一张手牌，对其造成1点伤害，然后其可以弃置一张装备区里的牌并回复1点体力。",
     ["@xiaoguo27"] = "你可以弃置一张手牌，对 %src 造成1点伤害",
     ["@xiaoguo27-discard"] = "你可以弃置一张装备区里的牌并回复1点体力",
 }
+
 
 --装备
 yanwangxuezhou = sgs.CreateArmor{
