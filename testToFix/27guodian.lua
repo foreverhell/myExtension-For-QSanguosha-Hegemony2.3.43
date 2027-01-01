@@ -1710,6 +1710,7 @@ heyi27_kangkai = sgs.CreateTriggerSkill{
         return ask_who:askForSkillInvoke("kangkai27", data)
     end,
     on_effect = function(self, event, room, player, data, ask_who)
+        room:broadcastSkillInvoke("kangkai27", ask_who)
         ask_who:drawCards(1, "kangkai27")
         if not (ask_who:isAlive() and player:isAlive() and not ask_who:isNude() and ask_who ~= player) then return false end
         local ids = room:askForExchange(ask_who, "kangkai27", 1, 1,
@@ -2123,7 +2124,7 @@ tianxingluji_skill = sgs.CreateTriggerSkill{
     name = "tianxingluji_skill",
     global = true,
     frequency = sgs.Skill_Compulsory,
-    events = {sgs.TargetChosen, sgs.DamageCaused, sgs.DamageDone, sgs.CardFinished},
+    events = {sgs.TargetChosen, sgs.TargetConfirmed, sgs.DamageCaused, sgs.DamageDone, sgs.CardFinished},
     priority = -1,
     on_record = function(self, event, room, player, data)
         if event == sgs.TargetChosen then
@@ -2132,10 +2133,24 @@ tianxingluji_skill = sgs.CreateTriggerSkill{
             local entry = tianxinglujiUse(room, use.card)
             if not entry and use.from:hasWeapon("tianxingluji") then
                 entry = {room = room, card = use.card, owner = use.from,
-                    id = use.from:getWeapon():getEffectiveId(), damaged = false}
+                    id = use.from:getWeapon():getEffectiveId(), damaged = false, multi = false}
                 table.insert(tianxingluji_uses, entry)
             end
-            if entry then entry.target = use.to:length() == 1 and use.to:first() or nil end
+            if entry then
+                if use.to:length() == 1 then
+                    if not entry.multi then entry.target = use.to:first() end
+                else
+                    entry.multi = true
+                    entry.target = nil
+                end
+            end
+        elseif event == sgs.TargetConfirmed then
+            local use = data:toCardUse()
+            local entry = use.card and tianxinglujiUse(room, use.card)
+            if entry and use.to:length() ~= 1 then
+                entry.multi = true
+                entry.target = nil
+            end
         elseif event == sgs.DamageDone then
             local damage = data:toDamage()
             local entry = damage.card and tianxinglujiUse(room, damage.card)
@@ -2146,7 +2161,8 @@ tianxingluji_skill = sgs.CreateTriggerSkill{
         if event == sgs.DamageCaused then
             local damage = data:toDamage()
             local entry = damage.card and tianxinglujiUse(room, damage.card)
-            if entry and entry.target == damage.to and damage.from == entry.owner
+            if entry and not entry.multi and entry.target == damage.to
+                and damage.from == entry.owner
                 and not damage.chain and not damage.transfer
                 and entry.owner:hasWeapon("tianxingluji") then
                 return self:objectName(), entry.owner:objectName()
