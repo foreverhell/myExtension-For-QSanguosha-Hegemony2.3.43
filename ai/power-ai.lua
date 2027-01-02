@@ -1796,6 +1796,7 @@ local function shouldUseJiananByValue(self, name)
 	local is_head = (self.player:getActualGeneral1Name() == name)
 	local players_num = self.room:alivePlayerCount()
 	local round_num,round_friend_num,round_enemy_num = 0,0,0
+  if not self.player:hasShownAllGenerals() then return false end
 	if self.player:hasSkill("jianan") then
 		round_num = players_num - 1
 		round_friend_num = self.player:getPlayerNumWithSameKingdom("AI") - 1
