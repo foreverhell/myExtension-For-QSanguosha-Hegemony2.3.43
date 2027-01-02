@@ -2672,7 +2672,7 @@ luachenyin_skill.getTurnUseCard = function(self, inclusive)
     self.player:hasFlag(suit_club) and self.player:hasFlag(suit_diamond) and self.player:hasFlag(suit_heart) then
         local hpIs1, hpOver1, hcOver = {}, {}, {}
         for _, p in pairs(self.friends_noself) do
-            if p:getSeemingKingdom() == "wei" and p:canRecover() then
+            if p:getSeemingKingdom() == "wei" and p:canRecover() and not p:isNude() then
                 if p:getHp() == 1 then
                     table.insert(hpIs1, p)
                 elseif p:isWounded() then
@@ -2696,6 +2696,7 @@ luachenyin_skill.getTurnUseCard = function(self, inclusive)
             return sgs.Card_Parse("#luachenyinCard:.:&luachenyin")
         end
     end
+    if self.player:isNude() then return false end
     if (self:getOverflow() - 2 >= 0) or not (self:getCardsNum("Peach") > 0 and self.player:getHandcardNum() <= 2) then
         local hasThreaten = false
         local hcard = self.player:getCards("h")
@@ -3797,6 +3798,9 @@ end
 sgs.ai_skill_cardask["@luaenyuan-give"] = function(self, data, pattern, target)
     local hcards = self.player:getCards("h")
     local isfriend = false
+    if self.player:hasSkill("hongfa") and not self.player:getPile("heavenly_army"):isEmpty() then--君张角
+        return ""
+    end
     if target then
         if self.player:isFriendWith(target) then
             isfriend = true
@@ -4230,7 +4234,7 @@ sgs.ai_skill_exchange["wenji27"] = sgs.ai_skill_exchange["wenji_give"]
 
 --彭漾
 sgs.ai_skill_invoke.tongling27 = function(self, data)
-    local damage = data:toDamage()
+    --[[local damage = data:toDamage()
     local to = damage.to
     local slash = sgs.cloneCard("slash")
         if self:slashIsEffective(slash, to) and not self:isFriend(to) then
@@ -4240,8 +4244,8 @@ sgs.ai_skill_invoke.tongling27 = function(self, data)
                     return true
                 end
             end
-        end
-    return false
+        end]]
+    return true
 end
 sgs.ai_skill_use["@@tonglingSlash"] = function(self, prompt)
     local card_ids = self.player:getPile("tongling27_slashes")
@@ -4258,14 +4262,15 @@ sgs.ai_skill_playerchosen.jinxian27 = function(self, targets)
 end
 
 --曹洪
-sgs.ai_skill_invoke["kangkai27"] = function(self, data)
-    local use = data:toCardUse()
-    for _, p in sgs.qlist(use.to) do
-        if self.player:isFriendWith(p) then
-            return true
-        end
+sgs.ai_skill_choice["kangkai27"] = function(self, choices, data)
+    local target = data:toPlayer()
+    local yuanshu = sgs.findPlayerByShownSkillName("weidi")
+	if yuanshu and self:isEnemy(yuanshu) and yuanshu:getPhase() <= sgs.Player_Play and not 
+    yuanshu:hasUsed("WeidiCard") and not self.player:isKongcheng() then return "no" end
+    if self.player:isFriendWith(target) then
+        return "yes"
     end
-    return false
+    return "no"
 end
 
 --护援：在已有的“被调虎离山移出”状态下，沿座次取下一个仍在场的角色（与 getNextAlive(1,true)/getLastAlive(1,true) 一致）
@@ -4273,9 +4278,9 @@ local function huanyuanNew_ringStep(player, forward, skip)
     local cur = player
     while true do
         if forward then
-            cur = cur:getNextAlive(1, true)
+            cur = cur:getNextAlive(1)
         else
-            cur = cur:getLastAlive(1, true)
+            cur = cur:getLastAlive(1)
         end
         if cur == player then return nil end
         if not skip[cur:objectName()] then return cur end
@@ -4395,8 +4400,7 @@ sgs.ai_skill_use["@@huanyuanNew"] = function(self, prompt)
 
     for _, subcard in ipairs(cards) do
         local lure = sgs.cloneCard("lure_tiger", subcard:getSuit(), subcard:getNumber())
-        lure:setSkillName("huanyuanNew")
-        lure:setShowSkill("huanyuanNew")
+        lure:deleteLater()
 
         local candidates, enemies = {}, {}
         for _, p in sgs.qlist(room:getAlivePlayers()) do
@@ -4463,7 +4467,7 @@ sgs.ai_skill_cardask["@xiaoguo27"] = function(self, data, pattern, target)
                 c = h
             end
         end
-        if not c then return "" end
+        if not c then return "." end
         if not self:isFriend(target) and self:damageIsEffective(target, sgs.DamageStruct_Normal) then
             if target:hasShownSkill("congjian") and not target:hasArmorEffect("SilverLion") then
                 return c:toString()
@@ -4488,7 +4492,7 @@ sgs.ai_skill_cardask["@xiaoguo27"] = function(self, data, pattern, target)
             end
         end
     end
-    return ""
+    return "."
 end
 sgs.ai_skill_cardask["@xiaoguo27-discard"] = function(self, data, pattern, target)
     local ecards = self.player:getCards("e")
