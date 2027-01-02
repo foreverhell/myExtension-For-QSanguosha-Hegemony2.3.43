@@ -681,7 +681,7 @@ diaogui27 = sgs.CreateTriggerSkill{
                 and use.card:getSkillName() == self:objectName() then
                 use.card:setTag("diaogui27_adjacent", sgs.QVariant(table.concat(diaogui27Adjacent(room, use.from), "|")))
                 room:broadcastSkillInvoke("diaogui", use.from)
-                room:setPlayerFlag("diaogui27used")
+                room:setPlayerFlag(use.from, "diaogui27used")
             end
         end
     end,
@@ -1663,7 +1663,10 @@ huanyuanNew = sgs.CreateTriggerSkill{
     end,
 }
 
-heyi27_summon = sgs.CreateArraySummonCard{name = "heyi27"}
+heyi27_summon = sgs.CreateArraySummonCard{
+    name = "heyi27",
+    mute = true,
+}
 heyi27VS = sgs.CreateArraySummonSkill{
     name = "heyi27",
     array_summon_card = heyi27_summon,
@@ -1707,10 +1710,16 @@ heyi27_kangkai = sgs.CreateTriggerSkill{
         return table.concat(skills, "|"), table.concat(owners, "|")
     end,
     on_cost = function(self, event, room, player, data, ask_who)
-        return ask_who:askForSkillInvoke("kangkai27", data)
+        local d = sgs.QVariant()
+        d:setValue(player)
+        local choice = room:askForChoice(ask_who, "kangkai27", "yes+no", d, "@kangkai27_target:" .. player:objectName())
+        if choice == "yes" then
+            room:broadcastSkillInvoke("kangkai", ask_who)
+            return true
+        end
+        return false
     end,
     on_effect = function(self, event, room, player, data, ask_who)
-        room:broadcastSkillInvoke("kangkai27", ask_who)
         ask_who:drawCards(1, "kangkai27")
         if not (ask_who:isAlive() and player:isAlive() and not ask_who:isNude() and ask_who ~= player) then return false end
         local ids = room:askForExchange(ask_who, "kangkai27", 1, 1,
@@ -1757,6 +1766,7 @@ sgs.LoadTranslationTable{
     [":kangkai27"] = "当一名角色成为【杀】的目标后，若你与其距离1以内，你可以摸一张牌，然后交给其一张牌并展示之，若此牌为装备牌，其可以使用之。",
     ["@kangkai27-give"] = "慷忾：选择一张牌交给 %src 并展示之",
     ["kangkai27_equip"] = "慷忾：你可以使用刚展示的装备牌",
+    ["@kangkai27_target"] = "慷忾：%src 成为【杀】的目标，你可以摸一张牌并交给其一张牌",
 }
 
 
